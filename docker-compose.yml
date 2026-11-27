@@ -3,9 +3,11 @@
 # Démarrer :   docker compose up --build
 # Arrêter :    docker compose down
 #
-# Deux services seulement :
+# Trois services :
 #   - api       : FastAPI (route /health puis /predict) -> http://localhost:8000/docs
 #   - streamlit : dashboard + simulateur                -> http://localhost:8501
+#   - etl       : pipeline extract -> transform -> load (à la demande, pas au « up »)
+#                 docker compose run --rm etl
 #
 # Pas de service « base de données » : la base est Supabase (PostgreSQL hébergé).
 # Les secrets (AWS, Supabase) viennent du fichier .env, qui n'est JAMAIS versionné.
@@ -49,3 +51,13 @@ services:
       api:
         condition: service_started   # le dashboard reste utilisable même si l'API est en panne
     restart: unless-stopped
+
+  etl:
+    build:
+      context: .
+      dockerfile: Dockerfile.etl
+    container_name: airbnb-etl
+    profiles: ["etl"]            # ne démarre PAS avec « docker compose up » : uniquement avec « run »
+    env_file:
+      - path: .env
+        required: false          # AWS_* et SUPABASE_DB_URL viennent d'ici
