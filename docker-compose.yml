@@ -1,0 +1,51 @@
+# Airbnb ou bail classique ? — lancement de l'application en local
+#
+# Démarrer :   docker compose up --build
+# Arrêter :    docker compose down
+#
+# Deux services seulement :
+#   - api       : FastAPI (route /health puis /predict) -> http://localhost:8000/docs
+#   - streamlit : dashboard + simulateur                -> http://localhost:8501
+#
+# Pas de service « base de données » : la base est Supabase (PostgreSQL hébergé).
+# Les secrets (AWS, Supabase) viennent du fichier .env, qui n'est JAMAIS versionné.
+# Copier .env.example vers .env puis remplir les valeurs.
+
+services:
+  api:
+    build:
+      context: ./api
+    container_name: airbnb-api
+    env_file:
+      - path: .env
+        required: false          # le fichier .env peut manquer : l'API démarre quand même
+    environment:
+      PORT: "8000"
+      MODEL_PATH: /app/model.joblib
+    ports:
+      - "8000:8000"              # hôte:conteneur
+    healthcheck:
+      # Sans curl dans l'image « slim » : on interroge /health avec Python.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  streamlit:
+    build:
+      context: ./streamlit
+    container_name: airbnb-streamlit
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8501"
+      API_URL: http://api:8000   # entre conteneurs, on utilise le nom du service, pas localhost
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_started   # le dashboard reste utilisable même si l'API est en panne
+    restart: unless-stopped
