@@ -11,6 +11,3 @@ supabase==2.34.1
 pyarrow==26.0.1
 # géométries des quartiers (WKB -> GeoJSON, centroïdes)
 shapely==2.2.0
-
-
-
