@@ -13,7 +13,7 @@ from .checks import list_files, choose_files, check_selection, check_tables
 #########################################################################################################
 
 ## --------- CONSTANTES : DOSSIERS EN LOCAL (pour les exports) ---------
-# racine du projet 
+# racine du projet
 ROOT = Path(__file__).resolve().parent.parent
 # dossier des exports pour verifier à la main en local
 EXPORTS_DIR = ROOT / "data" / "exports"
@@ -44,23 +44,63 @@ RENTS_RAW_RENAME = {
 
 ## --------- CONSTANTES : Table neighborhoods ---------
 ## les colonnes de la table neighborhoods
-NEIGHBORHOODS_COLUMNS = ["neighborhood_id", "neighborhood_name", "district", "major_district_code", 
-                         "latitude", "longitude", "geoshape"]
+NEIGHBORHOODS_COLUMNS = [
+    "neighborhood_id",
+    "neighborhood_name",
+    "district",
+    "major_district_code",
+    "latitude",
+    "longitude",
+    "geoshape",
+]
 
 ## --------- CONSTANTES : Table rents ---------
 ## colonnes du rents brut à mettre dans la table loyer
-RENTS_RAW_COLUMNS = ["year", "neighborhood_id", "rooms", "construction_period", "furnished_txt", "ref_rent", "max_rent", "min_rent"]
+RENTS_RAW_COLUMNS = [
+    "year",
+    "neighborhood_id",
+    "rooms",
+    "construction_period",
+    "furnished_txt",
+    "ref_rent",
+    "max_rent",
+    "min_rent",
+]
 
 ## colonnes : gardées
-RENTS_COLUMNS = ["year", "neighborhood_id", "rooms", "construction_period", "furnished", "ref_rent", "max_rent", "min_rent"]
+RENTS_COLUMNS = [
+    "year",
+    "neighborhood_id",
+    "rooms",
+    "construction_period",
+    "furnished",
+    "ref_rent",
+    "max_rent",
+    "min_rent",
+]
 
 ## --------- CONSTANTES : TABLE DISTRICTS ---------
 ## Correspondance numéro d'arrondissement --> neighbourhood_cleansed d'Inside Airbnb listings
 ARR_NAMES = {
-    1: "Louvre", 2: "Bourse", 3: "Temple", 4: "Hôtel-de-Ville", 5: "Panthéon",
-    6: "Luxembourg", 7: "Palais-Bourbon", 8: "Élysée", 9: "Opéra", 10: "Entrepôt",
-    11: "Popincourt", 12: "Reuilly", 13: "Gobelins", 14: "Observatoire", 15: "Vaugirard",
-    16: "Passy", 17: "Batignolles-Monceau", 18: "Buttes-Montmartre", 19: "Buttes-Chaumont",
+    1: "Louvre",
+    2: "Bourse",
+    3: "Temple",
+    4: "Hôtel-de-Ville",
+    5: "Panthéon",
+    6: "Luxembourg",
+    7: "Palais-Bourbon",
+    8: "Élysée",
+    9: "Opéra",
+    10: "Entrepôt",
+    11: "Popincourt",
+    12: "Reuilly",
+    13: "Gobelins",
+    14: "Observatoire",
+    15: "Vaugirard",
+    16: "Passy",
+    17: "Batignolles-Monceau",
+    18: "Buttes-Montmartre",
+    19: "Buttes-Chaumont",
     20: "Ménilmontant",
 }
 ## Sens inverse (nom -> numéro) pour remplir la colonne district des listings
@@ -71,10 +111,24 @@ ARR_MAP = {nom: numero for numero, nom in ARR_NAMES.items()}
 ## -------- CONSTANTES : Filtrage des listings airbnb --------
 ### Colonnes à garder des fichiers listings brut dont on a besoin pour la transfo
 LISTINGS_RAW_COLUMNS = [
-    "id", "last_scraped", "neighbourhood_cleansed", "latitude", "longitude",
-    "room_type", "accommodates", "bedrooms", "bathrooms", "bathrooms_text", "amenities",
-    "price", "price_quote_checkin_date", "price_quote_checkout_date", "price_quote_raw",
-    "minimum_nights", "number_of_reviews_ltm", "license",
+    "id",
+    "last_scraped",
+    "neighbourhood_cleansed",
+    "latitude",
+    "longitude",
+    "room_type",
+    "accommodates",
+    "bedrooms",
+    "bathrooms",
+    "bathrooms_text",
+    "amenities",
+    "price",
+    "price_quote_checkin_date",
+    "price_quote_checkout_date",
+    "price_quote_raw",
+    "minimum_nights",
+    "number_of_reviews_ltm",
+    "license",
 ]
 
 ### Filtre sur les valeurs des données du listings bruts
@@ -97,19 +151,36 @@ LISTINGS_RENAME = {
 }
 ## Table listings : une ligne par annonce (infos de description de l'annonce hors prix, on garde le plus recent)
 LISTINGS_COLUMNS = [
-    "listing_id", "district", "room_type", "accommodates", "bedrooms", "bathrooms",
-    "rooms", "latitude", "longitude", "n_amenities",
+    "listing_id",
+    "district",
+    "room_type",
+    "accommodates",
+    "bedrooms",
+    "bathrooms",
+    "rooms",
+    "latitude",
+    "longitude",
+    "n_amenities",
 ]
 
 ## -------- CONSTANTES :  Table listings_snapshots --------
 ## Table listing_snapshots : une ligne par annonce et par relevé (evolution du prix dans le temps pour une meme annonce)
 SNAPSHOTS_COLUMNS = [
-    "listing_id", "snapshot_date", "statement", "price", "with_taxes",
-    "checkin_month", "days_before_checkin", "test_nights", "minimum_nights", "number_of_reviews_ltm",
+    "listing_id",
+    "snapshot_date",
+    "statement",
+    "price",
+    "with_taxes",
+    "checkin_month",
+    "days_before_checkin",
+    "test_nights",
+    "minimum_nights",
+    "number_of_reviews_ltm",
 ]
 #########################################################################################################
 # -------------------------DEFINITION DES FONCTIONS POUR LE TRANSFORM-------------------------------------
 #########################################################################################################
+
 
 # --------- 0. CONNEXION À S3 ---------
 ## Connexion S3
@@ -121,6 +192,7 @@ def get_s3():
         aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
     )
     return session.client("s3")
+
 
 ## Lire un CSV du bucket : téléchargé une seule fois dans data/raw_s3/, puis relu depuis l'ordinateur
 def read_s3_csv(s3, key, usecols=None):
@@ -140,7 +212,9 @@ def read_s3_csv(s3, key, usecols=None):
 
     return pd.read_csv(local_path, usecols=usecols, low_memory=False)
 
+
 # --------- 1. VERIFIER TOUS LES FICHIERS POUR LE TRANSFORM ---------
+
 
 ## Utilise les fonctions du checks.py pour la verificartion pre-transformation
 def get_files(s3):
@@ -157,7 +231,9 @@ def get_files(s3):
 
     return files
 
+
 # --------- 2. TRANSFORMATION ET CREATION TABLE LOYERS & QUARTIERS ---------
+
 
 ## --------- Lire : fichier rents brut ---------
 def read_rents_raw(s3, file):
@@ -169,6 +245,7 @@ def read_rents_raw(s3, file):
     print(f"rents raw: {file} -> {rents_raw.shape}")
     return rents_raw
 
+
 ## --------- Creation : table neighborhoods ---------
 def transform_neighborhoods(rents_df):
     """Construit la table neighborhoods (80 lignes) à partir du fichier brut rents"""
@@ -176,7 +253,9 @@ def transform_neighborhoods(rents_df):
     neighborhoods = rents_df.drop_duplicates(subset="neighborhood_id").copy()
 
     # 4 quartiers par arrondissement : quartiers 1-4 -> 1er, 5-8 -> 2e, etc.
-    neighborhoods["district"] = (neighborhoods["neighborhood_id"] - 1) // NEIGHBORHOODS_PER_ARR + 1
+    neighborhoods["district"] = (
+        neighborhoods["neighborhood_id"] - 1
+    ) // NEIGHBORHOODS_PER_ARR + 1
 
     # centre du quartier : texte "48.89, 2.33" (latitude, longitude) -> 2 colonnes de nombres
     coords = neighborhoods["geo_point_2d"].str.split(",", expand=True)
@@ -187,10 +266,13 @@ def transform_neighborhoods(rents_df):
 
     # garder les colonnes utiles, triées par quartier
     neighborhoods = neighborhoods[NEIGHBORHOODS_COLUMNS]
-    neighborhoods = neighborhoods.sort_values("neighborhood_id").reset_index(drop=True)
+    neighborhoods = neighborhoods.sort_values("neighborhood_id").reset_index(
+        drop=True
+    )
 
-    print(f"table quartiers : {neighborhoods.shape} \n")
+    print(f"table neighborhoods : {neighborhoods.shape}")
     return neighborhoods
+
 
 ## --------- Creation : table rents ---------
 def transform_rents(rents_df):
@@ -204,11 +286,22 @@ def transform_rents(rents_df):
 
     # garder les colonnes utiles et les trier
     rents = rents[RENTS_COLUMNS]
-    rents = rents.sort_values(["year", "neighborhood_id", "rooms", "construction_period", "furnished"]).reset_index(drop=True)
-    rents[["ref_rent", "max_rent", "min_rent"]] = rents[["ref_rent", "max_rent", "min_rent"]].round(2)
-    
-    print(f"table rents : {rents.shape} \n")
+    rents = rents.sort_values(
+        [
+            "year",
+            "neighborhood_id",
+            "rooms",
+            "construction_period",
+            "furnished",
+        ]
+    ).reset_index(drop=True)
+    rents[["ref_rent", "max_rent", "min_rent"]] = rents[
+        ["ref_rent", "max_rent", "min_rent"]
+    ].round(2)
+
+    print(f"table rents : {rents.shape}")
     return rents
+
 
 # --------- 3. TRANSFORMATION ET CREATION TABLE DISTRICTS ---------
 ## --------- Creation : table districts ---------
@@ -221,8 +314,9 @@ def transform_districts(neighborhoods):
     # numéro -> nom
     districts["name"] = districts["number"].map(ARR_NAMES)
 
-    print(f"table arrondissements : {districts.shape} \n")
+    print(f"table districts : {districts.shape}")
     return districts
+
 
 # --------- 4. TRANSFORMATION ET CREATION TABLE LISTINGS & LISTINGS_SNAPSHOTS ---------
 ## --------- Lire et concat : fichier listings brut ---------
@@ -239,18 +333,21 @@ def read_listings(s3, files):
         statements.append(df)
     return pd.concat(statements, ignore_index=True)
 
+
 ## --------- Conversion : convertir dans les bons types ---------
 def convert_types(df):
     """
-    Prix en nombre (on enlève $ et ,), 
-    dates en vraies dates, 
+    Prix en nombre (on enlève $ et ,),
+    dates en vraies dates,
     minimum_nights en entier.
     """
     df = df.copy()
 
     # prix : texte "$1,250.00" -> nombre 1250.0 (en euros malgré le $)
     df["price"] = pd.to_numeric(
-        df["price"].str.replace("$", "", regex=False).str.replace(",", "", regex=False),
+        df["price"]
+        .str.replace("$", "", regex=False)
+        .str.replace(",", "", regex=False),
         errors="coerce",
     )
     # arrondi à 2 décimales (numeric(10,2) dans Supabase), les vides restent vides
@@ -258,12 +355,17 @@ def convert_types(df):
 
     # dates : texte -> date
     df["snapshot_date"] = pd.to_datetime(df["last_scraped"]).dt.normalize()
-    df["price_quote_checkin_date"] = pd.to_datetime(df["price_quote_checkin_date"])
-    df["price_quote_checkout_date"] = pd.to_datetime(df["price_quote_checkout_date"])
+    df["price_quote_checkin_date"] = pd.to_datetime(
+        df["price_quote_checkin_date"]
+    )
+    df["price_quote_checkout_date"] = pd.to_datetime(
+        df["price_quote_checkout_date"]
+    )
 
     # Int64 (avec I majuscule) accepte les vides, contrairement à int
     df["minimum_nights"] = df["minimum_nights"].astype("Int64")
     return df
+
 
 ## --------- Remplissage : remplir valeurs manquantes de bedrooms ---------
 def fill_bedrooms(df):
@@ -275,7 +377,9 @@ def fill_bedrooms(df):
 
     # pour chaque id : la dernière valeur de bedrooms connue
     filled = df.dropna(subset=["bedrooms"])
-    last_bedrooms = filled.sort_values("snapshot_date").groupby("id")["bedrooms"].last()
+    last_bedrooms = (
+        filled.sort_values("snapshot_date").groupby("id")["bedrooms"].last()
+    )
 
     # on ne remplit que les vides
     df["bedrooms"] = df["bedrooms"].fillna(df["id"].map(last_bedrooms))
@@ -283,15 +387,21 @@ def fill_bedrooms(df):
     df["bedrooms"] = df["bedrooms"].astype("Int64")
     return df
 
+
 ## --------- Remplissage : remplir valeurs manquantes manquantes de bathrooms ---------
 def fill_bathrooms(df):
-    """bathrooms vide : 
+    """bathrooms vide :
     on le remplit depuis bathrooms_text ("1.5 baths", "Half-bath" = 0.5, "No bathroom" = 0).
     """
     df = df.copy()
 
     # on remplace les cas sans chiffre par un chiffre
-    text = df["bathrooms_text"].str.lower().str.replace("half-bath", "0.5").str.replace("no bathroom", "0")
+    text = (
+        df["bathrooms_text"]
+        .str.lower()
+        .str.replace("half-bath", "0.5")
+        .str.replace("no bathroom", "0")
+    )
 
     # on extrait le premier nombre du texte (ex. "1.5 baths" -> 1.5)
     number = pd.to_numeric(text.str.extract(r"(\d+\.?\d*)")[0])
@@ -299,12 +409,13 @@ def fill_bathrooms(df):
     df["bathrooms"] = df["bathrooms"].fillna(number).round(1)
     return df
 
+
 ## --------- Creation de colonnes : days_before_checkin & test_nights ---------
 def add_test_stay(df):
     """
-    Pour récupérer un prix, Inside Airbnb fait comme un client : 
-    sur Airbnb : un devis pour un séjour: avec une date d'arrivée (price_quote_checkin_date) 
-    et une date de départ (price_quote_checkout_date). 
+    Pour récupérer un prix, Inside Airbnb fait comme un client :
+    sur Airbnb : un devis pour un séjour: avec une date d'arrivée (price_quote_checkin_date)
+    et une date de départ (price_quote_checkout_date).
     Ce séjour simulé, c'est le séjour test.
 
     On calcule alors :
@@ -313,17 +424,22 @@ def add_test_stay(df):
     """
     df = df.copy()
     # Int64 (I majuscule) : calculés avant les filtres, il y a encore des dates vides
-    df["days_before_checkin"] = (df["price_quote_checkin_date"] - df["snapshot_date"]).dt.days.astype("Int64")
-    df["test_nights"] = (df["price_quote_checkout_date"] - df["price_quote_checkin_date"]).dt.days.astype("Int64")
+    df["days_before_checkin"] = (
+        df["price_quote_checkin_date"] - df["snapshot_date"]
+    ).dt.days.astype("Int64")
+    df["test_nights"] = (
+        df["price_quote_checkout_date"] - df["price_quote_checkin_date"]
+    ).dt.days.astype("Int64")
     return df
+
 
 ## --------- Creation de colonnes : arr., checkin_month, pieces, taxes ---------
 def add_columns(df):
     """
-    Nouvelles colonnes : 
-    district, 
-    mois d'arrivée: checkin_month, 
-    rooms, 
+    Nouvelles colonnes :
+    district,
+    mois d'arrivée: checkin_month,
+    rooms,
     with_taxes.
     """
     df = df.copy()
@@ -331,15 +447,20 @@ def add_columns(df):
     # nom du quartier Airbnb -> numéro d'arrondissement
     df["district"] = df["neighbourhood_cleansed"].map(ARR_MAP)
     # mois d'arrivée : int64 (i minuscule), plus aucun vide après les filtres
-    df["checkin_month"] = df["price_quote_checkin_date"].dt.month.astype("int64")
+    df["checkin_month"] = df["price_quote_checkin_date"].dt.month.astype(
+        "int64"
+    )
 
     # pièces = chambres + 1 (le séjour), 4 = 4 et plus (comme dans la table loyers)
     # Int64 (I majuscule) : vide quand bedrooms est vide
     df["rooms"] = (df["bedrooms"] + 1).clip(upper=4).astype("Int64")
 
     # prix avec taxes : 1 si le devis indique des taxes, sinon 0
-    df["with_taxes"] = df["price_quote_raw"].map(lambda t: json.loads(t)["quote"]["taxes"] is not None)
+    df["with_taxes"] = df["price_quote_raw"].map(
+        lambda t: json.loads(t)["quote"]["taxes"] is not None
+    )
     return df
+
 
 ## --------- Creation de colonnes : count des amenities ---------
 def count_amenities(df):
@@ -351,13 +472,14 @@ def count_amenities(df):
     df["n_amenities"] = amenity_lists.map(len)
     return df
 
+
 ## --------- Filtres : des listings brut  ---------
 def filter_listings(df):
     """
-    Les 10 filtres : 
-        logement entier, 
-        annonce active, 
-        courte durée, 
+    Les 10 filtres :
+        logement entier,
+        annonce active,
+        courte durée,
         prix et séjour test valides.
     """
     # 1. logement entier seulement
@@ -379,10 +501,11 @@ def filter_listings(df):
     df = df[df["test_nights"] <= MAX_NIGHTS]
     return df.copy()
 
+
 ## --------- CREATION TABLE LISTINGS : REGROUPE LES ETAPES ---------
 def transform_listings(df):
     """Nettoie les listings en enchaînant les étapes, et affiche le nombre de lignes après chacune."""
-    print(f"listings bruts : {df.shape}")
+    print(f"listings raw : {df.shape}")
 
     df = convert_types(df)
     # bedrooms AVANT les filtres (besoin de toutes les lignes des 3 relevés)
@@ -390,7 +513,7 @@ def transform_listings(df):
     df = add_test_stay(df)
 
     df = filter_listings(df)
-    print(f"après les 10 filtres : {df.shape}")
+    print(f"listings filtered : {df.shape}")
 
     df = fill_bathrooms(df)
     df = add_columns(df)
@@ -398,7 +521,7 @@ def transform_listings(df):
 
     # noms finaux des colonnes (id -> listing_id, etc.)
     df = df.rename(columns=LISTINGS_RENAME)
-    print(f"listings nettoyés : {df.shape}")
+    print(f"listings cleaned : {df.shape}")
 
     return df
 
@@ -407,9 +530,11 @@ def transform_listings(df):
 def build_listing_snapshots(clean_listings):
     """Table de faits : une ligne par annonce et par relevé (prix, séjour test, activité)."""
     snapshots = clean_listings[SNAPSHOTS_COLUMNS]
-    snapshots = snapshots.sort_values(["listing_id", "snapshot_date"]).reset_index(drop=True)
+    snapshots = snapshots.sort_values(
+        ["listing_id", "snapshot_date"]
+    ).reset_index(drop=True)
 
-    print(f"table listing_snapshots : {snapshots.shape} \n")
+    print(f"table listing_snapshots : {snapshots.shape}")
     return snapshots
 
 
@@ -423,9 +548,8 @@ def build_listings(clean_listings):
     listings = listings[LISTINGS_COLUMNS]
     listings = listings.sort_values("listing_id").reset_index(drop=True)
 
-    print(f"table listings : {listings.shape} \n")
+    print(f"table listings : {listings.shape}")
     return listings
-
 
 
 # --------- EXPORT DES TABLES ---------
@@ -438,7 +562,8 @@ def export_tables(tables):
     for name, table in tables.items():
         path = EXPORTS_DIR / f"{name}.csv"
         table.to_csv(path, index=False)
-        print(f"export : {name} {table.shape} -> {path.relative_to(ROOT)}")
+    print(f"Files exported to data/exports/")
+
 
 # --------- PIPELINE QUI RASSEMBLE TRANSFO ET CREATION TABLES ---------
 # Lancée par etl.py. Ne reçoit rien, renvoie le dict des tables vérifiées.
@@ -449,30 +574,32 @@ def transform_all():
     s3 = get_s3()
 
     # 1. Verifier la présence de tous les fichiers pour le transform
-    print("\n--------- VERIFICATION PRESENCE FICHIERS À TRANSFORMER ---------\n")
+    print("\n--------- CHECK PRE-TRANSFORMATION ---------\n")
     files = get_files(s3)
 
     # 2. Recap des fichiers retenus et du nombre de warnings
-    print("\n--------- RECAP FICHIERS À TRANSFORMER ---------\n")
-    print(f"listings : {len(files['listings'])} relevé(s) --> {list(files['listings'])}")
+    print("\n")
+    print(
+        f"listings : {len(files['listings'])} relevé(s) --> {list(files['listings'])}"
+    )
     print(f"reviews  : {files['reviews']}")
     print(f"rents    : {files['rents']}")
     print(f"warnings : {checks.WARNING_COUNT}")
 
     # 3. Lecture du fichier des loyers
-    print("\n--------- RECAP RENTS ---------\n")
+    print("\n--- Raw file: rents ---")
     rents_raw = read_rents_raw(s3, files["rents"])
 
     # 4. Lecture et nettoyage des relevés listings
     # (leur contenu est déjà vérifié avant la mise en S3 : pas de contrôle du brut ici)
-    print("\n--------- RECAP LISTINGS ---------\n")
+    print("\n--- Raw file: listings ---")
     listings_raw = read_listings(s3, files["listings"])
     clean_listings = transform_listings(listings_raw)
 
     # TODO : lire les reviews ici
 
     # 5. Construction des tables
-    print("\n---------- Table crées ---------\n")
+    print("\n---------- Tables created ---------\n")
     neighborhoods = transform_neighborhoods(rents_raw)
     rents = transform_rents(rents_raw)
     districts = transform_districts(neighborhoods)
@@ -496,6 +623,7 @@ def transform_all():
 # Pour tester seul, depuis la racine du repo : python -m src.transform
 if __name__ == "__main__":
     from dotenv import load_dotenv
+
     # lire le .env : nécessaire seulement pour ce test (dans le pipeline, c'est etl.py qui le fait)
     load_dotenv()
 
