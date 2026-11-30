@@ -1,15 +1,29 @@
+# Données
 numpy==2.5.5
+pandas==3.1.1
+pyarrow==26.0.1
+shapely==2.2.0
+
+# Graphiques (notebooks)
 matplotlib==3.11.2
 plotly==7.2.0
 seaborn==0.13.2
-requests==2.34.2
-pandas==3.1.1
+
+# Sources et stockage (S3, sites web, Supabase)
 boto3==1.44.11
+requests==2.34.2
 python-dotenv==1.2.4
 supabase==2.34.1
-# lecture des fichiers parquet (pd.read_parquet)
-pyarrow==26.0.1
-# géométries des quartiers (WKB -> GeoJSON, centroïdes)
-shapely==2.2.0
 sqlalchemy==2.1.9
-psycopg[binary]
+psycopg2-binary==2.9.13
+
+# Modèle (notebook 03_ML)
+scikit-learn==1.9.1
+joblib==1.6.0
+
+# API
+fastapi==0.165.0
+uvicorn==0.54.0
+
+# Application
+streamlit==1.67.0
