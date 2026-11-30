@@ -5,10 +5,10 @@
 -- Tables: "listing_snapshots", "listings". Filtres: district et rooms.
 
 SELECT l.district AS arrondissement,
-        s.checkin_month AS mois,
-        l.rooms AS nb_pieces,
-        COUNT(s.price) AS nb_annonces,
-        SUM(s.price) AS prix_total
+       s.checkin_month AS mois,
+       {SQL_TYPE} AS type_logement,
+       COUNT(s.price) AS nb_annonces,
+       SUM(s.price) AS prix_total
     FROM listing_snapshots s
     JOIN listings l ON l.listing_id = s.listing_id
     GROUP BY l.district, s.checkin_month, l.rooms
@@ -19,8 +19,8 @@ SELECT l.district AS arrondissement,
 -- Tables: "listings" et "listings_snapshots". Filtre: district.
 
 SELECT l.district AS arrondissement,
-        l.rooms AS nb_pieces,
-        s.price
+       {SQL_TYPE} AS type_logement,
+       s.price
     FROM listing_snapshots s
     JOIN listings l ON l.listing_id = s.listing_id
     WHERE s.price IS NOT NULL;
@@ -30,11 +30,11 @@ SELECT l.district AS arrondissement,
 -- Tables: "listings" et "listings_snapshots". Filtre: rooms.
 
 SELECT l.listing_id,
-        l.latitude,
-        l.longitude,
-        l.district AS arrondissement,
-        l.rooms AS nb_rooms,
-        s.price
+       l.latitude,
+       l.longitude,
+       l.district AS arrondissement,
+       {SQL_TYPE} AS type_logement,
+       s.price
     FROM listing_snapshots s
     JOIN listings l ON l.listing_id = s.listing_id
     WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
@@ -45,9 +45,9 @@ SELECT l.listing_id,
 -- Tables: "listings" et "listings_snapshots". Filtre: rooms.
 
 SELECT l.district AS arrondissement,
-        l.rooms AS nb_pieces,
-        COUNT(DISTINCT l.listing_id) AS nb_logements,
-        ROUND(AVG(s.price), 2) AS prix_moyen
+       {SQL_TYPE} AS type_logement,
+       COUNT(DISTINCT l.listing_id) AS nb_logements,
+       ROUND(AVG(s.price), 2) AS prix_moyen
     FROM listing_snapshots s
     JOIN listings l ON l.listing_id = s.listing_id
     WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
@@ -58,8 +58,8 @@ SELECT l.district AS arrondissement,
 -- Tables: "listing_amenities".
 
 SELECT a.name AS nom,
-        COUNT(*) AS nb_logements,
-        ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pourcentage
+       COUNT(*) AS nb_logements,
+       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pct
     FROM listing_amenities la
     JOIN amenities a ON a.amenity_id = la.amenity_id
     GROUP BY a.name
@@ -73,31 +73,31 @@ SELECT a.name AS nom,
 -- Tables: "neighboroods" et "rents". Filtres: district, neighborood, meublé/non meublé.
 
 SELECT n.district AS arrondissement,
-        n.neighborhood_id AS id_quartier,
-        n.neighborhood_name AS nom_quartier,
-        r.rooms AS nb_pieces,
-        r.construction_period AS epoque,
-        r.furnished AS meuble,
-        r.ref_rent AS loyer_ref,
-        r.max_rent AS loyer_max,
-        r.min_rent AS loyer_min
-        FROM rents r
-        JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
-        WHERE r.year = 2025;
+       n.neighborhood_id AS id_quartier,
+       n.neighborhood_name AS nom_quartier,
+       r.rooms AS nb_pieces,
+       r.construction_period AS epoque,
+       r.furnished AS meuble,
+       r.ref_rent AS loyer_ref,
+       r.max_rent AS loyer_max,
+       r.min_rent AS loyer_min
+    FROM rents r
+    JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
+    WHERE r.year = 2025;
 
 --# KPI 7: carte intercative avec le prix au m2 de référence par arrondissement.
 -- Type de graphique: carte interactive.
 -- Tables: "neighboroods" et "rents". Filtres: meublé/non meublé.
 
 SELECT n.district AS arrondissement,
-        n.neighborhood_id AS id_quartier,
-        n.neighborhood_name AS nom_quartier,
-        r.rooms AS nb_pieces,
-        r.construction_period AS epoque,
-        r.furnished AS meuble,
-        r.ref_rent AS loyer_ref,
-        r.max_rent AS loyer_max,
-        r.min_rent AS loyer_min
-        FROM rents r
-        JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
-        WHERE r.year = 2025;
+       n.neighborhood_id AS id_quartier,
+       n.neighborhood_name AS nom_quartier,
+       r.rooms AS nb_pieces,
+       r.construction_period AS epoque,
+       r.furnished AS meuble,
+       r.ref_rent AS loyer_ref,
+       r.max_rent AS loyer_max,
+       r.min_rent AS loyer_min
+    FROM rents r
+    JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
+    WHERE r.year = 2025;
