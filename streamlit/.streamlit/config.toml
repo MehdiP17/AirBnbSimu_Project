@@ -1,6 +1,13 @@
+# Réglages de Streamlit, lus automatiquement au lancement de l'application
+
+# Réglages du serveur (le programme qui affiche la page web)
 [server]
+# Ne pas ouvrir de navigateur : le conteneur Docker n'a pas d'écran
 headless = true
+# Accepter les visites depuis l'extérieur du conteneur (ton navigateur)
 address = "0.0.0.0"
 
+# Réglages liés au navigateur
 [browser]
+# Ne pas envoyer de statistiques d'utilisation à Streamlit
 gatherUsageStats = false
