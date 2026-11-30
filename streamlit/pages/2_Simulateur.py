@@ -1,28 +1,142 @@
-"""Simulateur : Airbnb ou bail classique ? (squelette branché sur l'API)."""
-import os
+"""
+Simulateur : combien un logement parisien peut rapporter en bail classique vs. airbnb ?
 
+- Résidence principale : revenu Airbnb (90 nuits par an maximum à Paris).
+- Résidence secondaire : bail meublé annuel contre bail mobilité
+  (Airbnb interdit sans changement d'usage).
+
+Prix par nuit : API /predict (un appel par mois d'arrivée).
+Loyers, quartiers, arrondissements : tables rents, neighborhoods, districts de Supabase.
+"""
+# =====================================================================
+# ------------ IMPORTS ------------
+# =====================================================================
+import os       # Pour lire les variables d'environement
+import requests     # Pour envoyer des requêtes HTPP à l'API
+from sqlalchemy import create_engine, text  #Pour la connexion à Supabase, et ecrire du sql
 import pandas as pd
-import requests
 import streamlit as st
 
+# =====================================================================
+# ------------ CONSTANTES ------------
+# =====================================================================
+# ------------ Constantes : de connexion ------------
 API_URL = os.getenv("API_URL", "http://localhost:8000")
-COMMISSION = 0.20  # commission de la conciergerie
+# Adresse de la base Supabase, lue dans .env (jamais écrite dans le code).
+DB_URL = os.getenv("SUPABASE_DB_URL")
 
-st.set_page_config(page_title="Simulateur", page_icon="🏠")
-st.title("🏠 Airbnb ou bail classique ?")
+# ------------ Constantes : pour le ML, valeurs par defaut non prompté à l'utilisateur ------------
+ROOM_TYPE = "Entire home/apt"
+MAX_ACCOMMODATES = 16
+MAX_ROOMS = 4
+DAYS_BEFORE_CHECKIN = 30
+TEST_NIGHTS = 3
+MAX_NIGHTS_MAIN_HOME = 90
+DEFAULT_COMMISSION = 0.20  # TODO: vérifier commission de la conciergerie
 
-with st.form("logement"):
-    arrondissement = st.number_input("Arrondissement", 1, 20, 11)
+# ------------ Constantes : pour le calcul de loyer ------------
+## Pour les menus de selection déroulants
+CONSTRUCTION_PERIODS = ["Avant 1946", "1946-1970", "1971-1990", "Apres 1990"]
+UNKNOWN_PERIOD = "Je ne sais pas"
+UNKNOWN_NEIGHBORHOOD = 0
+MAIN_HOME = "Résidence principale"
+SECOND_HOME = "Résidence secondaire"
+# Noms des mois pour l'affichage
+MONTH_NAMES = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet",
+               "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
+# Nb de jour par mois
+DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+# =====================================================================
+# ------------ LECTURE DES TABLES DANS SUPABASE 
+# (pour le calcul de loyer + valeurs par défaut) ------------
+# =====================================================================
+# @st.cache_data : Streamlit cache pendant 1H, sinon la base serait relue à chaque clic.
+@st.cache_data(ttl=3600)
+def load_reference_tables():
+    """
+    Lit les tables de supabase:
+    - districts: pour remplir le menu déroulant de selection
+    - neighborhoods, 
+    - rents 
+    - nb amenities.
+    """
+# Connexion à Supabase avec l'adresse lue dans .env.
+    engine = create_engine(DB_URL)
+    with engine.connect() as connection:
+        # Les 20 arrondissements et 80 quartiers pour menu déroulant
+        districts = pd.read_sql(text("SELECT number, name FROM districts ORDER BY number"), connection)
+        neighborhoods = pd.read_sql(
+            text("SELECT neighborhood_id, neighborhood_name, district FROM neighborhoods ORDER BY neighborhood_id"),
+            connection,
+        )
+        rents = pd.read_sql(text("SELECT * FROM rents"), connection)
+        # Nb equipements (pour calculer une valeur par défaut)
+        amenities = pd.read_sql(text("SELECT n_amenities FROM listings"), connection)
+    # Conversion des Decimal PostgreSQL en float pour les calculs pandas.
+    rents[["ref_rent", "max_rent", "min_rent"]] = rents[["ref_rent", "max_rent", "min_rent"]].astype(float)
+    # Median amenities : valeur par défaut.
+    median_amenities = int(amenities["n_amenities"].median())
+    return districts, neighborhoods, rents, median_amenities
+
+
+def rent_per_m2(rents, neighborhoods, district, neighborhood, rooms, period):
+    """
+    Loyer au m²/mois (ref et max) : 
+    dernière année, meublé, quartier choisi.
+    """
+    # Quartier connu : on garde seulement ce quartier.
+    # Quartier inconnu : les 4 quartiers de l'arrondissement
+    # (rents n'a pas de colonne district : on passe par neighborhoods).
+    if neighborhood != UNKNOWN_NEIGHBORHOOD:
+        neighborhood_ids = [neighborhood]
+    else:
+        neighborhood_ids = neighborhoods.loc[neighborhoods["district"] == district, "neighborhood_id"]
+    # Année la plus récente présente dans la table rents.
+    last_year = int(rents["year"].max())
+    # Le filtre combine 4 conditions avec « & » (toutes doivent être vraies) :
+    # dernière année, meublé, bon nombre de pièces, bon(s) quartier(s).
+    mask = (
+        (rents["year"] == last_year)
+        & (rents["furnished"])
+        & (rents["rooms"] == rooms)
+        & (rents["neighborhood_id"].isin(neighborhood_ids))
+    )
+    # Époque connue : on ajoute une 5e condition.
+    # Époque inconnue : on ne filtre pas, donc la moyenne portera sur les 4 époques.
+    if period != UNKNOWN_PERIOD:
+        mask = mask & (rents["construction_period"] == period)
+    # Applique le filtre : on garde seulement les lignes qui le respectent.
+    selection = rents[mask]
+    # Renvoie la moyenne du loyer de référence, la moyenne du loyer majoré et l'année utilisée.
+    return selection["ref_rent"].mean(), selection["max_rent"].mean(), last_year
+
+
+
+
+
+# =====================================================================
+# ------------ FORMULAIRES ---------------------------------
+# =====================================================================
+st.set_page_config(page_title="Simulateur de rentabilité", page_icon="🏠")
+st.title("🏠 Airbnb ou bail classique ?!")
+
+with st.form("listing_form"):
+    # Le statut décide du calcul : Airbnb (principale) ou bail (secondaire).
+    status = st.radio("Statut du logement", [MAIN_HOME, SECOND_HOME])
+    # --- Description du logement ---
+    st.subheader("Le logement")
+    district = st.number_input("Arrondissement", 1, 20, 11)
     pieces = st.number_input("Pièces", 1, 10, 2)
     surface = st.number_input("Surface (m²)", 5.0, 500.0, 40.0)
     capacite = st.number_input("Voyageurs", 1, 16, 4)
     equipements = st.multiselect("Équipements", ["wifi", "lave-linge", "balcon", "ascenseur", "climatisation"])
     loyer = st.number_input("Loyer mensuel en bail classique (€)", 0.0, 10000.0, 1200.0)
-    envoyer = st.form_submit_button("Simuler")
+    envoyer = st.form_submit_button("Lancer la simulation")
 
 if envoyer:
     donnees = {
-        "arrondissement": int(arrondissement),
+        "arrondissement": int(district),
         "pieces": int(pieces),
         "surface_m2": float(surface),
         "capacite": int(capacite),
