@@ -13,3 +13,4 @@ pyarrow==26.0.1
 shapely==2.2.0
 sqlalchemy==2.1.9
 psycopg[binary]
+scikit-learn==1.9.1
