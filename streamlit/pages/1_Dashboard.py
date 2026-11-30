@@ -1,60 +1,111 @@
-"""Dashboard : vue d'ensemble du marché (données de démonstration tant que la base est vide)."""
-import os
-import sys
-from pathlib import Path
-
-import pandas as pd
+"""Page Dashboard : viz sur les annonces Airbnb."""
+import matplotlib.pyplot as plt
 import streamlit as st
-from sqlalchemy import create_engine, text
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))  # pour importer demo_data.py
-from demo_data import demo_listings
+import data_request #Accès à Supabase et requêtes SQL
+import viz_projet #Pour appeler les fonctions des visualisations Python
 
-st.set_page_config(page_title="Dashboard", page_icon="📊", layout="wide")
-st.title("📊 Dashboard — Airbnb ou bail classique ?")
-st.warning("Données de DÉMONSTRATION (fictives) : elles seront remplacées par celles de Supabase.")
 
-# --- État de la base (information seulement) ---
-DB_URL = os.getenv("SUPABASE_DB_URL")
-if not DB_URL:
-    st.sidebar.info("Base : SUPABASE_DB_URL non défini.")
-else:
-    try:
-        with create_engine(DB_URL).connect() as cx:
-            nb = pd.read_sql(text("SELECT COUNT(*) AS n FROM listings"), cx)["n"][0]
-        st.sidebar.success(f"Base connectée : {int(nb)} logements.")
-    except Exception as erreur:
-        st.sidebar.warning(f"Base injoignable ou vide : {erreur.__class__.__name__}")
+st.set_page_config(page_title="Dashboards", layout="wide")
+st.title("Tableaux de bords de la location à Paris")
 
-df = demo_listings()
+with st.sidebar:
+    st.header("Filtres (Location courte durée)")
+    arr = st.selectbox("Arrondissement", [None] + list(range(1, 21)),
+                       format_func=lambda a: "Tous" if a is None else f"{a}e")
+    type_ = st.selectbox("Type de logement", [None] + viz_projet.ORDRE_TYPES,
+                         format_func=lambda t: "Tous" if t is None else t)
 
-# --- Filtre ---
-arrs = st.sidebar.multiselect("Arrondissements", sorted(df["arrondissement"].unique()),
-                              default=sorted(df["arrondissement"].unique()))
-df = df[df["arrondissement"].isin(arrs)]
+
+def montrer(fig):
+    """Affiche une figure matplotlib ou plotly, ou un message si elle est vide."""
+    if fig is None:
+        st.info("Aucune donnée pour ces filtres.")
+    elif hasattr(fig, "savefig"):
+        st.pyplot(fig)
+        plt.close(fig)  # libère la mémoire
+    else:
+        st.plotly_chart(fig)
+
+st.header("1. Location courte durée")
+
+st.subheader("Prix moyen de la nuitée et nombre d'annonces par mois")  # viz 1 + 2
+montrer(viz_projet.fig_prix_annonces(data_request.annonces_par_mois(), arr, type_))
+
+st.subheader("Volume et prix par arrondissement")  # viz 6
+montrer(viz_projet.fig_heatmap(data_request.volume_prix(), type_))
+
+col1, col2 = st.columns(2)
+with col1:
+    st.subheader("Fourchette de prix par type")  # viz 4
+    montrer(viz_projet.fig_prix_boxplot(data_request.prix_nuitee(), arr))
+#with col2:
+    #st.subheader("Équipements les plus présents")  # viz 8
+    #montrer(viz_projet.fig_equipements(data_request.equipements()))
+
+#Viz supprimé
+"""st.subheader("Annonces actuelles")  # viz 5
+montrer(viz_projet.fig_carte_annonces(data_requests.carte_annonces(), type_, arr, data_requests.geojson()))"""
+
+"""Page Loyers : loyers de référence (histogramme groupé et carte avec détail par quartier)."""
+
+st.header(f"Loyers de référence ({data_request.ANNEE_LOYERS})")
+
+df = data_request.loyers()
 if df.empty:
-    st.info("Choisis au moins un arrondissement.")
+    st.warning(f"Aucun loyer pour {data_request.ANNEE_LOYERS} dans la table rent.")
     st.stop()
 
-# --- Chiffres clés ---
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Logements", len(df))
-c2.metric("Prix médian / nuit", f"{df['prix_nuit'].median():.0f} €")
-c3.metric("Revenu Airbnb net (central)", f"{df['net_central'].median():.0f} €/mois")
-c4.metric("Airbnb plus rentable", f"{df['airbnb_gagne'].mean():.0%} des cas")
 
-# --- Graphiques ---
-g1, g2 = st.columns(2)
-with g1:
-    st.subheader("Prix médian par nuit (€)")
-    st.bar_chart(df.groupby("arrondissement")["prix_nuit"].median())
-with g2:
-    st.subheader("Airbnb net vs bail classique (€/mois, médianes)")
-    st.bar_chart(df.groupby("arrondissement")[["net_central", "loyer_bail_mois"]].median()
-                 .rename(columns={"net_central": "Airbnb (central)", "loyer_bail_mois": "Bail classique"}))
+def montrer(fig):
+    if fig is None:
+        st.info("Aucune donnée pour ces filtres.")
+    elif hasattr(fig, "savefig"):
+        st.pyplot(fig)
+        plt.close(fig)
+    else:
+        st.plotly_chart(fig)
 
-st.subheader("Part des logements où Airbnb gagne, par arrondissement")
-st.bar_chart(df.groupby("arrondissement")["airbnb_gagne"].mean())
 
-with st.expander("Voir les données"):
-    st.dataframe(df, width="stretch")
+def nom_arr(a):
+    return "Tous" if a is None else f"{a}e"
+
+
+def nom_statut(m):
+    return "Meublé" if m else "Non meublé"
+
+
+# ---------- Viz L1 : histogramme groupé ----------
+st.subheader("Loyer selon le nombre de pièces et l'époque de construction")
+c1, c2, c3 = st.columns(3)
+arr1 = c1.selectbox("Arrondissement", [None] + list(range(1, 21)), format_func=nom_arr, key="arr1")
+quartiers = sorted(df.loc[df["arrondissement"] == arr1, "nom_quartier"].unique()) if arr1 else []
+quartier = c2.selectbox("Quartier", [None] + quartiers, format_func=lambda q: "Tous" if q is None else q,
+                        key="quartier1", disabled=arr1 is None)
+meuble1 = c3.radio("Statut", [True, False], format_func=nom_statut, horizontal=True, key="meuble1")
+montrer(viz_projet.fig_loyers_pieces_epoque(df, arr1, quartier, meuble1))
+
+# ---------- Viz L2 : carte et détail par quartier ----------
+st.subheader("Carte des loyers par arrondissement")
+c4, c5 = st.columns(2)
+pieces = c4.selectbox("Nombre de pièces", viz_projet.ORDRE_PIECES, index=1,
+                      format_func=lambda p: viz_projet.LIBELLE_PIECES[p], key="pieces2")
+meuble2 = c5.radio("Statut", [True, False], format_func=nom_statut, horizontal=True, key="meuble2")
+
+geo = data_request.geojson()
+if geo is None:
+    st.warning("Fichier des arrondissements manquant : placez arrondissements.geojson dans streamlit/data/.")
+else:
+    # Le clic sur un arrondissement sélectionne son détail (à défaut, utiliser le menu ci-dessous)
+    event = st.plotly_chart(viz_projet.fig_carte_loyers(df, geo, pieces, meuble2),
+                            on_select="rerun", selection_mode="points", key="carte_loyers")
+    points = event.selection.points if event and event.selection else []
+    clic = points[0].get("location") if points else None
+    if clic is not None and st.session_state.get("dernier_clic") != clic:
+        st.session_state["detail_arr"] = int(clic)
+        st.session_state["dernier_clic"] = clic
+
+    detail = st.selectbox("Détail par quartier", [None] + list(range(1, 21)),
+                          format_func=nom_arr, key="detail_arr")
+    if detail is not None:
+        montrer(viz_projet.fig_detail_quartiers(df, detail, pieces, meuble2))
