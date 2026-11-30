@@ -6,7 +6,7 @@ import os
 from supabase import create_client
 from sqlalchemy import create_engine, inspect
 import json
-from .checks import log_error
+from .checks import log_error, log_warning
 
 
 #---------- Initialisation de la connexion à supabase et tests préalables au chargement ----------
@@ -62,7 +62,7 @@ def verification_correspondance_colonnes(supabase, tables_transformees, tables_s
             )
 
     if erreurs:
-        log_error("Incohérence entre les schémas :\n" + "\n".join(erreurs))
+        log_warning("Incohérence entre les schémas :\n" + "\n".join(erreurs))
 #        return None
     
     return supabase

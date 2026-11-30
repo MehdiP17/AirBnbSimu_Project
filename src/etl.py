@@ -16,7 +16,7 @@ from .checks import summary
 # les tables sont exportées en CSV dans data/exports/ pour les vérifier
 # False = vrai lancement du pipeline
 
-DRY_RUN = True
+DRY_RUN = False
 
 def etl_pipeline():
     """
