@@ -55,7 +55,7 @@ services:
   etl:
     build:
       context: .
-      dockerfile: etl/Dockerfile.etl
+      dockerfile: etl/Dockerfile
     container_name: airbnb-etl
     profiles: ["etl"]            # ne démarre PAS avec « docker compose up » : uniquement avec « run »
     env_file:
