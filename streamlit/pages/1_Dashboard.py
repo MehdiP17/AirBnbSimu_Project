@@ -10,7 +10,7 @@ st.set_page_config(page_title="Dashboards", layout="wide")
 st.title("Tableaux de bords de la location à Paris")
 
 with st.sidebar:
-    st.header("Filtres")
+    st.header("Filtres (Location courte durée)")
     arr = st.selectbox("Arrondissement", [None] + list(range(1, 21)),
                        format_func=lambda a: "Tous" if a is None else f"{a}e")
     type_ = st.selectbox("Type de logement", [None] + viz_projet.ORDRE_TYPES,
@@ -29,7 +29,7 @@ def montrer(fig):
 
 st.header("1. Location courte durée")
 
-st.subheader("Prix moyen et nombre d'annonces par mois")  # viz 1 + 2
+st.subheader("Prix moyen de la nuitée et nombre d'annonces par mois")  # viz 1 + 2
 montrer(viz_projet.fig_prix_annonces(data_request.annonces_par_mois(), arr, type_))
 
 st.subheader("Volume et prix par arrondissement")  # viz 6
@@ -39,9 +39,9 @@ col1, col2 = st.columns(2)
 with col1:
     st.subheader("Fourchette de prix par type")  # viz 4
     montrer(viz_projet.fig_prix_boxplot(data_request.prix_nuitee(), arr))
-with col2:
-    st.subheader("Équipements les plus présents")  # viz 8
-    montrer(viz_projet.fig_equipements(data_request.equipements()))
+#with col2:
+    #st.subheader("Équipements les plus présents")  # viz 8
+    #montrer(viz_projet.fig_equipements(data_request.equipements()))
 
 #Viz supprimé
 """st.subheader("Annonces actuelles")  # viz 5

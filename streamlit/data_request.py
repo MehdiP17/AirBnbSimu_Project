@@ -103,7 +103,7 @@ def loyers(annee: int = ANNEE_LOYERS) -> pd.DataFrame:
                r.ref_rent AS loyer_ref,
                r.max_rent AS loyer_max,
                r.min_rent AS loyer_min
-        FROM rent r JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
+        FROM rents r JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
         WHERE r.year = {int(annee)}
     """)
 

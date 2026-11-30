@@ -65,7 +65,7 @@ def fig_prix_boxplot(df, arr=None):
     ax.set_title(f"Fourchette de prix · {_lieu(arr)}")
     return fig
 
-
+"""Non utilisé
 def fig_carte_annonces(df, type_=None, arr=None, geo=None, max_points=10000):
     d = _filtre(df, arr, type_).dropna(subset=["latitude", "longitude", "prix_moyen"])
     if d.empty:
@@ -82,6 +82,7 @@ def fig_carte_annonces(df, type_=None, arr=None, geo=None, max_points=10000):
         fig.update_layout(map_layers=[{"sourcetype": "geojson", "source": geo, "type": "line",
                                        "color": "#222222", "line": {"width": 1.5}}])
     return fig
+"""
 
 # A REVOIR
 def fig_heatmap(df, type_=None):
@@ -97,6 +98,7 @@ def fig_heatmap(df, type_=None):
     ax.set_ylabel("Arrondissement")
     ax.set_xlabel("Type de logement")
     return fig
+
 
 """def fig_carte_airbnb(df, geo, pieces=2):
     d = _filtre(df, type_=type_)
@@ -144,7 +146,7 @@ def fig_loyers_pieces_epoque(df, arrondissement=None, quartier=None, meuble=True
     epoques = [e for e in ORDRE_EPOQUES if e in d["epoque"].unique()]
     fig, ax = plt.subplots(figsize=(9, 5))
     sns.barplot(data=d, x="pieces", y="loyer_ref", hue="epoque", order=pieces, hue_order=epoques,
-                palette="Plasma", errorbar=None, ax=ax)
+                palette="plasma", errorbar=None, ax=ax)
     ax.set_xticks(range(len(pieces)))
     ax.set_xticklabels([LIBELLE_PIECES[p] for p in pieces])
     for conteneur in ax.containers:
