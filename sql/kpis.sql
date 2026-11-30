@@ -81,7 +81,7 @@ SELECT n.district AS arrondissement,
         r.ref_rent AS loyer_ref,
         r.max_rent AS loyer_max,
         r.min_rent AS loyer_min
-        FROM rent r
+        FROM rents r
         JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
         WHERE r.year = 2025;
 
@@ -98,6 +98,6 @@ SELECT n.district AS arrondissement,
         r.ref_rent AS loyer_ref,
         r.max_rent AS loyer_max,
         r.min_rent AS loyer_min
-        FROM rent r
+        FROM rents r
         JOIN neighborhoods n ON n.neighborhood_id = r.neighborhood_id
         WHERE r.year = 2025;

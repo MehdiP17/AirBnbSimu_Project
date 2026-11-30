@@ -1,4 +1,4 @@
-DROP TABLE IF EXISTS rent, reviews, listing_snapshots, listing_amenities,
+DROP TABLE IF EXISTS rents, reviews, listing_snapshots, listing_amenities,
                      amenities, listings, neighborhoods, disctricts, months CASCADE;
                      
 CREATE TABLE "months" (
@@ -67,7 +67,7 @@ CREATE TABLE "reviews" (
   "month" int
 );
 
-CREATE TABLE "rent" (
+CREATE TABLE "rents" (
   "year" int,
   "neighborhood_id" int,
   "rooms" int,
@@ -105,4 +105,4 @@ ALTER TABLE "reviews" ADD FOREIGN KEY ("listing_id") REFERENCES "listings" ("lis
 
 ALTER TABLE "reviews" ADD FOREIGN KEY ("month") REFERENCES "months" ("month") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "rent" ADD FOREIGN KEY ("neighborhood_id") REFERENCES "neighborhoods" ("neighborhood_id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "rents" ADD FOREIGN KEY ("neighborhood_id") REFERENCES "neighborhoods" ("neighborhood_id") DEFERRABLE INITIALLY IMMEDIATE;
