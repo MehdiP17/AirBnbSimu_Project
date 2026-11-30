@@ -5,11 +5,11 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # Les bibliothèques d'abord : cette couche est mise en cache tant que le fichier ne change pas.
-COPY requirements-etl.txt .
-RUN pip install --no-cache-dir -r requirements-etl.txt
+COPY etl/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Le code du pipeline et les fichiers SQL.
 COPY src ./src
 COPY sql ./sql
 
-CMD ["python", "src/run_etl.py"]
+CMD ["python", "-m", "src.etl"]

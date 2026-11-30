@@ -6,7 +6,11 @@
 headless = true
 # Accepter les visites depuis l'extérieur du conteneur (ton navigateur)
 address = "0.0.0.0"
-
+# Recharger la page tout seul quand un fichier .py est enregistré
+runOnSave = true
+# Vérifier régulièrement si les fichiers ont changé
+# (plus fiable avec Docker sur Mac que d'attendre une alerte du système)
+fileWatcherType = "poll"
 # Réglages liés au navigateur
 [browser]
 # Ne pas envoyer de statistiques d'utilisation à Streamlit

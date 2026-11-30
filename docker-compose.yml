@@ -24,8 +24,12 @@ services:
     environment:
       PORT: "8000"
       MODEL_PATH: /app/model.joblib
+      WATCHFILES_FORCE_POLLING: "true"
     ports:
       - "8000:8000"              # hôte:conteneur
+    volumes:
+      - ./api:/app
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
     healthcheck:
       # Sans curl dans l'image « slim » : on interroge /health avec Python.
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -47,6 +51,8 @@ services:
       API_URL: http://api:8000   # entre conteneurs, on utilise le nom du service, pas localhost
     ports:
       - "8501:8501"
+    volumes:    # une modif enregistrée dans VS Code est vue tout de suite par Streamlit
+      - ./streamlit:/app
     depends_on:
       api:
         condition: service_started   # le dashboard reste utilisable même si l'API est en panne
@@ -55,7 +61,7 @@ services:
   etl:
     build:
       context: .
-      dockerfile: Dockerfile.etl
+      dockerfile: etl/Dockerfile
     container_name: airbnb-etl
     profiles: ["etl"]            # ne démarre PAS avec « docker compose up » : uniquement avec « run »
     env_file:
