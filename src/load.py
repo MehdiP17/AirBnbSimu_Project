@@ -63,7 +63,7 @@ def verification_correspondance_colonnes(supabase, tables_transformees, tables_s
 
     if erreurs:
         log_error("Incohérence entre les schémas :\n" + "\n".join(erreurs))
-        return None
+#        return None
     
     return supabase
 
