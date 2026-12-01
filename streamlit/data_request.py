@@ -13,13 +13,13 @@ load_dotenv()  # lit le .env en local ; dans Docker, les variables viennent de -
 # Type de logement (T1, T2, ...) déduit du nombre de pièces
 SQL_TYPE = "CASE WHEN l.rooms >= 5 THEN 'T5+' ELSE 'T' || (l.rooms + 1) END"
 ANNEE_LOYERS = 2025
-CHEMIN_GEOJSON = Path(__file__).resolve().parent / "data" / "arrondissements.geojson"
+CHEMIN_GEOJSON = Path(__file__).resolve().parent / "arrondissements.geojson"
 
 
 @st.cache_resource
 def get_engine():
     """Une seule connexion partagée par toute l'application."""
-    url = os.environ["SUPABASE_DB_URL"]
+    url = os.environ["SUPABASE_CONNECTION_STRING"]
     url = url.replace("postgres://", "postgresql://", 1)
     url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return create_engine(url, pool_pre_ping=True)
