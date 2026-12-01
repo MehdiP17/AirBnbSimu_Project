@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 load_dotenv()  # lit le .env en local ; dans Docker, les variables viennent de --env-file
 
 # Type de logement (T1, T2, ...) déduit du nombre de pièces
-SQL_TYPE = "CASE WHEN l.rooms >= 5 THEN 'T5+' ELSE 'T' || (l.rooms + 1) END"
+SQL_TYPE = "CASE WHEN l.rooms IS NULL OR l.rooms = 0 THEN 'T1' ELSE 'T' || (l.rooms + 1) END"
 ANNEE_LOYERS = 2025
 CHEMIN_GEOJSON = Path(__file__).resolve().parent / "arrondissements.geojson"
 
@@ -63,7 +63,6 @@ def carte_annonces() -> pd.DataFrame:
                {SQL_TYPE} AS type_logement,
                AVG(s.price) AS prix_moyen
         FROM listing_snapshots s JOIN listings l ON l.listing_id = s.listing_id
-        WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
         GROUP BY 1, 2, 3, 4, 5
     """)
 
@@ -75,7 +74,6 @@ def volume_prix() -> pd.DataFrame:
                COUNT(DISTINCT l.listing_id) AS nb_logements,
                AVG(s.price) AS prix_moyen
         FROM listing_snapshots s JOIN listings l ON l.listing_id = s.listing_id
-        WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
         GROUP BY 1, 2
     """)
 

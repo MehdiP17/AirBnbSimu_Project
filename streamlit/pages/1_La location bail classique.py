@@ -6,15 +6,10 @@ import data_request #Accès à Supabase et requêtes SQL
 import viz_projet #Pour appeler les fonctions des visualisations Python
 
 
-st.set_page_config(page_title="Dashboards", layout="wide")
-st.title("Tableaux de bords de la location à Paris")
+st.set_page_config(page_title="Location bail classique", layout="wide")
+st.title("Qu'en est-il des prix pour le marché de la location longue durée ?")
+st.caption("Source: https://www.data.gouv.fr/datasets/logement-encadrement-des-loyers")
 
-with st.sidebar:
-    st.header("Filtres (Location courte durée)")
-    arr = st.selectbox("Arrondissement", [None] + list(range(1, 21)),
-                       format_func=lambda a: "Tous" if a is None else f"{a}e")
-    type_ = st.selectbox("Type de logement", [None] + viz_projet.ORDRE_TYPES,
-                         format_func=lambda t: "Tous" if t is None else t)
 
 
 def montrer(fig):
@@ -27,27 +22,11 @@ def montrer(fig):
     else:
         st.plotly_chart(fig)
 
-st.header("1. Location courte durée")
+st.header("Les informations principales à savoir.")
 
-st.subheader("Prix moyen de la nuitée et nombre d'annonces par mois")  # viz 1 + 2
-montrer(viz_projet.fig_prix_annonces(data_request.annonces_par_mois(), arr, type_))
+st.info("""Afin de vous aider à comparer les opportunités offertes par la location courte durée et la location longue durée, nous vous proposons plusieurs visualisations du marché actuel.
 
-st.subheader("Volume et prix par arrondissement")  # viz 6
-montrer(viz_projet.fig_heatmap(data_request.volume_prix(), type_))
-
-col1, col2 = st.columns(2)
-with col1:
-    st.subheader("Fourchette de prix par type")  # viz 4
-    montrer(viz_projet.fig_prix_boxplot(data_request.prix_nuitee(), arr))
-#with col2:
-    #st.subheader("Équipements les plus présents")  # viz 8
-    #montrer(viz_projet.fig_equipements(data_request.equipements()))
-
-#Viz supprimé
-"""st.subheader("Annonces actuelles")  # viz 5
-montrer(viz_projet.fig_carte_annonces(data_requests.carte_annonces(), type_, arr, data_requests.geojson()))"""
-
-"""Page Loyers : loyers de référence (histogramme groupé et carte avec détail par quartier)."""
+Ces indicateurs vous permettront de mieux appréhender les différences entre ces deux modes de location et d'évaluer leur potentiel afin d'orienter votre stratégie locative.""")
 
 st.header(f"Loyers de référence ({data_request.ANNEE_LOYERS})")
 
@@ -76,6 +55,10 @@ def nom_statut(m):
 
 
 # ---------- Viz L1 : histogramme groupé ----------
+st.markdown("""La location longue durée peut parfois s'avérer plus avantageuse pour votre bien. Afin de vous aider à estimer au mieux le loyer mensuel que vous pourriez pratiquer, nous vous proposons une analyse des loyers au m² selon différents critères, tels que la localisation et les caractéristiques du logement.
+
+Ces indicateurs vous permettront d'affiner votre estimation et de définir un loyer cohérent avec les prix du marché.""")
+
 st.subheader("Loyer selon le nombre de pièces et l'époque de construction")
 c1, c2, c3 = st.columns(3)
 arr1 = c1.selectbox("Arrondissement", [None] + list(range(1, 21)), format_func=nom_arr, key="arr1")
@@ -87,6 +70,7 @@ montrer(viz_projet.fig_loyers_pieces_epoque(df, arr1, quartier, meuble1))
 
 # ---------- Viz L2 : carte et détail par quartier ----------
 st.subheader("Carte des loyers par arrondissement")
+st.markdown("Cette carte vous offre une vision globale du marché locatif traditionnel parisien et de ses disparités géographiques. Elle vous permet de mieux comprendre les niveaux de loyers pratiqués selon les secteurs et d'identifier les quartiers les plus attractifs.")
 c4, c5 = st.columns(2)
 pieces = c4.selectbox("Nombre de pièces", viz_projet.ORDRE_PIECES, index=1,
                       format_func=lambda p: viz_projet.LIBELLE_PIECES[p], key="pieces2")
@@ -109,3 +93,5 @@ else:
                           format_func=nom_arr, key="detail_arr")
     if detail is not None:
         montrer(viz_projet.fig_detail_quartiers(df, detail, pieces, meuble2))
+
+st.info("Ces informations peuvent également constituer un précieux outil d'aide à la décision dans le cadre d'un futur investissement immobilier, en vous aidant à repérer les secteurs présentant un potentiel intéressant.")
