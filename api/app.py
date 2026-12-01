@@ -4,58 +4,67 @@ Routes :
   GET  /health   : l'API répond, et dit si le vrai modèle est chargé.
   POST /predict  : prix par nuit estimé pour un logement.
 
-Tant que model.joblib est vide (le notebook ML n'a pas encore tourné),
-/predict renvoie un prix PROVISOIRE calculé par une formule simple.
-Le contrat (entrées / sorties) ne changera pas quand le vrai modèle arrivera.
+Entrées de /predict : les mêmes noms que les colonnes de listings et listing_snapshots
+(ceux qu'envoie le simulateur Streamlit).
+Sortie de /predict : {"price": prix par nuit, "model": "ml"}.
+Si model.joblib manque, l'API refuse de démarrer (erreur visible dans les logs).
 """
 import os
 from pathlib import Path
 
+import joblib
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+# prediction_prix() : garde les colonnes attendues par le modèle, dans le bon ordre, puis prédit.
+from ml_predict import prediction_prix
+
 app = FastAPI(title="Airbnb ou bail classique - API")
 
+# Chemin du modèle dans Docker - docker-compose.yml --> /app/model.joblib.
 MODEL_PATH = Path(os.getenv("MODEL_PATH", "/app/model.joblib"))
 
 
-def charger_modele():
-    """Charge model.joblib s'il existe et n'est pas vide, sinon renvoie None."""
-    if not MODEL_PATH.exists() or MODEL_PATH.stat().st_size == 0:
-        return None
-    import joblib
-
+def load_model():
+    """Charge model.joblib. Arrête l'API avec un message clair si le fichier manque."""
+    # Si le modèle ne charge pas --> raise erreur
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(f"Modèle introuvable : {MODEL_PATH}.")
     return joblib.load(MODEL_PATH)
 
+# Le modèle est chargé une seule fois, au démarrage de l'API.
+MODEL = load_model()
 
-MODELE = charger_modele()
+# Definir noms, type, regle de chaque champ récupéré du simulateur
+# Exactement comme attendu par l'API
+class Listing(BaseModel):
+    """Le logement envoyé par le simulateur (mêmes noms que les variables X du modèle)."""
 
-
-class Logement(BaseModel):
-    """Les informations qu'on demande à l'utilisateur dans le simulateur."""
-
-    arrondissement: int = Field(ge=1, le=20, description="Arrondissement de Paris (1 à 20)")
-    pieces: int = Field(ge=1, le=10, description="Nombre de pièces")
-    surface_m2: float = Field(gt=0, le=500, description="Surface en m²")
-    capacite: int = Field(ge=1, le=16, description="Nombre de voyageurs accueillis")
-    equipements: list[str] = Field(default_factory=list, description="Équipements (wifi, lave-linge…)")
-
-
-def prix_provisoire(l: Logement) -> float:
-    """Formule PROVISOIRE (à supprimer quand model.joblib existe)."""
-    # base + surface + bonus centre de Paris + bonus par équipement
-    centre = 15 if l.arrondissement <= 8 else 0
-    return round(40 + 1.2 * l.surface_m2 + 6 * l.capacite + centre + 2 * len(l.equipements), 2)
-
+    # Variables décrites par l'utilisateur
+    # Champs obligatoires à remplir
+    district: int = Field(ge=1, le=20, description="Arrondissement de Paris (1 à 20)")
+    accommodates: int = Field(ge=1, le=16, description="Nombre de voyageurs")
+    bedrooms: int = Field(ge=0, le=10, description="Nombre de chambres (0 = studio)")
+    bathrooms: float = Field(ge=0, le=5, description="Nombre de salles de bain")
+    n_amenities: int = Field(ge=0, description="Nombre d'équipements")
+    # Variables fixées par le simulateur 
+    # Valeurs par défaut si elles manquent
+    room_type: str = Field(default="Entire home/apt", description="Type de logement")
+    days_before_checkin: int = Field(default=30, ge=0, description="Jours entre la réservation et l'arrivée")
+    test_nights: int = Field(default=3, ge=1, le=28, description="Durée du séjour test, en nuits")
+    checkin_month: int = Field(ge=1, le=12, description="Mois d'arrivée (1 à 12)")
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "modele_charge": MODELE is not None}
+    """Vérifie que l'API répond et donc le modèle est chargé."""
+    return {"status": "ok"}
 
-
+# listing: Listing --> le listing doit == à la classe listing
 @app.post("/predict")
-def predict(logement: Logement):
-    if MODELE is None:
-        return {"prix_nuit": prix_provisoire(logement), "modele": "provisoire"}
-    # TODO : adapter l'ordre/les colonnes aux features du notebook ML.
-    raise NotImplementedError("Brancher les features du vrai modèle ici.")
+def predict(listing: Listing):
+    """Prix par nuit estimé pour le logement reçu."""
+    # model_dump() : transforme le logement reçu en dictionnaire Python.
+    # prediction_prix() ne garde que les colonnes connues du modèle (les autres sont ignorées).
+    price = prediction_prix(MODEL, listing.model_dump())
+    return {"price": price, "model": "ml"}
+
