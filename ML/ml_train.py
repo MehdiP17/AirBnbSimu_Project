@@ -7,7 +7,7 @@ from sklearn.metrics import r2_score, mean_absolute_error
 import joblib
 from .ml_extract import extract_ml_all
 from .ml_preprocess import preprocess_ml_all
-from ML import API_PATH
+from ml import API_PATH
 
 
 def entrainement_et_predictions_pipeline (X_train, Y_train, X_test, preprocessor):
