@@ -2,3 +2,8 @@ pandas==3.1.1
 fastapi==0.165.0
 uvicorn==0.54.0
 joblib>=1.4,<2
+# Modif Mirado (01/12) : scikit-learn est indispensable pour lire model.joblib.
+# Le modèle de CL est un pipeline scikit-learn : sans cette ligne, l'API plante au démarrage
+# (« ModuleNotFoundError: No module named 'sklearn' ») et le simulateur n'a plus de prix.
+# Même version que le requirements.txt de la racine (celle qui a servi à l'entraînement).
+scikit-learn==1.9.1
