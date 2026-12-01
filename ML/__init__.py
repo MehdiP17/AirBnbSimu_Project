@@ -8,6 +8,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 #chemin partagé
+# Modif Mirado (01/12) : le dossier s'appelle "api" en minuscules, et non "API".
+# Sous Windows la casse est ignorée, donc "API" marchait chez nous ; sous Linux (Docker, GitHub Actions)
+# les noms sont sensibles à la casse : le dossier "API" n'existe pas et la sauvegarde de model.joblib échouait.
 API_PATH = BASE_DIR / "api"
 
 # On expose directement les fonctions principales pour simplifier les imports

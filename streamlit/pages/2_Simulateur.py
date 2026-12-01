@@ -135,16 +135,24 @@ with st.form("listing_form"):
     envoyer = st.form_submit_button("Lancer la simulation")
 
 if envoyer:
-    # TEST LOCAL (Mirado) : on adapte la saisie aux champs attendus par l'API (mêmes noms que le modèle).
-    # Un appel par mois d'arrivée, puis on moyenne les 12 prix.
+    # Modif Mirado (01/12) : le simulateur plantait avec la nouvelle API (api/app.py réécrite par Anahi).
+    # Ce qui a changé et pourquoi :
+    #  1. L'API attend maintenant les champs du modèle (district, accommodates, bedrooms, bathrooms,
+    #     n_amenities, checkin_month), plus (arrondissement, pieces, surface_m2...) : sinon erreur 422.
+    #  2. Elle répond {"price": ...} et non plus {"prix_nuit": ...} : on lit donc la clé "price".
+    #  3. checkin_month est obligatoire et le prix dépend du mois : on appelle l'API 12 fois
+    #     (un appel par mois d'arrivée) puis on prend la moyenne des 12 prix.
+    # À adapter par l'auteur : prix par mois réel, limite de 90 nuits, statut, loyer depuis la base.
     prix_par_mois = []
     try:
         for mois in range(1, 13):
             donnees = {
                 "district": int(district),
                 "accommodates": int(capacite),
-                "bedrooms": max(int(pieces) - 1, 0),   # pièces = chambres + 1
-                "bathrooms": 1.0,                       # valeur par défaut (non demandée à l'utilisateur)
+                # pièces = chambres + 1 (même règle que add_columns() dans transform.py)
+                "bedrooms": max(int(pieces) - 1, 0),
+                # le formulaire ne demande pas les salles de bain : valeur par défaut (à demander plus tard ?)
+                "bathrooms": 1.0,
                 "n_amenities": len(equipements),
                 "checkin_month": mois,
             }
@@ -162,6 +170,8 @@ if envoyer:
     st.subheader("Revenu mensuel net (exemple)")
     scenarios = {"Prudent": 0.72, "Central": 0.50, "Favorable": 0.305}
     nets = {nom: prix * 30 * taux * (1 - DEFAULT_COMMISSION) for nom, taux in scenarios.items()}
+    # Modif Mirado (01/12) : COMMISSION n'existait plus (renommée DEFAULT_COMMISSION en haut du fichier),
+    # ce qui provoquait un NameError dès que l'API répondait.
     colonnes = st.columns(3)
     for col, (nom, net) in zip(colonnes, nets.items()):
         verdict = "Airbnb ✅" if net > loyer else "Bail classique 🏠"

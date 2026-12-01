@@ -5,4 +5,8 @@ python-dotenv==1.2.4
 supabase==2.34.1
 sqlalchemy==2.1.9
 psycopg2-binary==2.9.13
+# Modif Mirado (01/12) : pilote PostgreSQL « version 3 », demandé par SQLAlchemy 2.1.
+# load.py appelle create_engine("postgresql://...") : SQLAlchemy 2.1 cherche alors « psycopg » (v3)
+# et non psycopg2. Sans cette ligne, le service etl échoue (« No module named 'psycopg' »)
+# au moment de lire le schéma de Supabase. (Le requirements.txt de la racine l'avait déjà.)
 psycopg[binary]
