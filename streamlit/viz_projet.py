@@ -2,11 +2,12 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import seaborn as sns
 
 sns.set_theme(style="darkgrid", context="notebook")
 
-ORDRE_TYPES = ["T1", "T2", "T3", "T4", "T5+"]
+ORDRE_TYPES = ["T1", "T2", "T3", "T4", "T5"]
 ORDRE_PIECES = [1, 2, 3, 4]
 LIBELLE_PIECES = {1: "1 pièce", 2: "2 pièces", 3: "3 pièces", 4: "4 pièces et +"}
 ORDRE_EPOQUES = ["Avant 1946", "1946-1970", "1971-1990", "Après 1990"]  # à adapter aux données
@@ -31,26 +32,56 @@ def _statut(meuble):
 
 
 # ---------- Annonces Airbnb ----------
+
+MOIS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"]
+
+
+def _par_mois(d):
+    """Annonces et prix moyen (pondéré par le nombre d'annonces) pour chacun des 12 mois."""
+    g = d.groupby("mois")[["nb_annonces", "total_prix"]].sum().reindex(range(1, 13))
+    g["prix_moyen"] = g["total_prix"] / g["nb_annonces"]
+    return g
+
+
 def fig_prix_annonces(df, arr=None, type_=None):
+    """Barres = nombre d'annonces, courbe = prix moyen de la nuitée, par mois (Plotly interactif)."""
     d = _filtre(df, arr, type_)
     if d.empty:
         return None
-    g = d.groupby("mois", as_index=False)[["nb_annonces", "total_prix"]].sum()
-    g["prix_moyen"] = g["total_prix"] / g["nb_annonces"]  # moyenne pondérée
+    g = _par_mois(d)
 
-    fig, ax1 = plt.subplots(figsize=(9, 4.5))
-    ax1.bar(g["mois"], g["nb_annonces"], color="#6baed6", alpha=0.6)
-    ax1.set_xlabel("Mois")
-    ax1.set_ylabel("Nombre d'annonces")
-    ax1.set_xticks(range(1, 13))
+    fig = go.Figure()
+    fig.add_bar(
+        x=MOIS, y=g["nb_annonces"], name="Annonces", yaxis="y",
+        marker_color="#0072B2", opacity=0.75,
+        hovertemplate="Annonces : %{y:,.0f}<extra></extra>",
+    )
+    fig.add_scatter(
+        x=MOIS, y=g["prix_moyen"], name="Prix moyen (€ / nuit)", yaxis="y2",
+        mode="lines+markers", line={"color": "#E69F00", "width": 3}, marker={"size": 8},
+        hovertemplate="Prix moyen : %{y:.1f} €<extra></extra>",
+    )
 
-    ax2 = ax1.twinx()
-    ax2.plot(g["mois"], g["prix_moyen"], color="#e08a1e", marker="o")
-    ax2.set_ylabel("Prix moyen (€ / nuit)")
-    ax2.grid(False)
-    ax1.set_title(f"Prix moyen de la nuitée et nombre d'annonces par mois · {_lieu(arr)}")
+    # Quand un filtre est actif, la moyenne de Paris sert de repère (clic sur la légende pour la masquer)
+    if arr is not None or type_ is not None:
+        ref = _par_mois(df)
+        fig.add_scatter(
+            x=MOIS, y=ref["prix_moyen"], name="Prix moyen Paris (tous types)", yaxis="y2",
+            mode="lines", line={"color": "#7f8c8d", "width": 2, "dash": "dash"},
+            hovertemplate="Paris : %{y:.1f} €<extra></extra>",
+        )
+
+    titre = _lieu(arr) + (f", {type_}" if type_ else "")
+    fig.update_layout(
+        title=f"Prix moyen et annonces par mois · {titre}",
+        template="plotly_white", hovermode="x unified", separators=", ",  # virgule décimale, espace des milliers
+        height=450, margin={"l": 10, "r": 10, "t": 80, "b": 10},
+        legend={"orientation": "h", "x": 0, "y": 1.12},
+        xaxis={"title": "Mois"},
+        yaxis={"title": "Nombre d'annonces", "rangemode": "tozero"},
+        yaxis2={"title": "Prix moyen (€ / nuit)", "overlaying": "y", "side": "right", "showgrid": False},
+    )
     return fig
-
 
 
 def fig_prix_boxplot(df, arr=None):
@@ -58,67 +89,118 @@ def fig_prix_boxplot(df, arr=None):
     if d.empty:
         return None
     ordre = [t for t in ORDRE_TYPES if t in d["type_logement"].unique()]
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    sns.boxplot(data=d, x="type_logement", y="price", order=ordre, showfliers=False, color="#6baed6", ax=ax)
-    ax.set_xlabel("Type de logement")
-    ax.set_ylabel("Prix de la nuitée (€)")
-    ax.set_title(f"Fourchette de prix · {_lieu(arr)}")
-    return fig
-
-"""Non utilisé
-def fig_carte_annonces(df, type_=None, arr=None, geo=None, max_points=10000):
-    d = _filtre(df, arr, type_).dropna(subset=["latitude", "longitude", "prix_moyen"])
-    if d.empty:
-        return None
-    if len(d) > max_points:  # garde la carte fluide
-        d = d.sample(max_points, random_state=0)
-    fig = px.scatter_map(
-        d, lat="latitude", lon="longitude", color="prix_moyen",
-        hover_data=["arrondissement", "type_logement", "prix_moyen"],
-        color_continuous_scale="Viridis", zoom=11, height=600, map_style="open-street-map",
-        title=f"Annonces actuelles · {_lieu(arr)}",
+    fig = go.Figure()
+    couleurs = [
+        "#0072B2", "#E69F00", "#009E73",
+        "#D55E00", "#CC79A7", "#F0E442"
+    ]
+    for i, type_logement in enumerate(ordre):
+        valeurs = d.loc[d["type_logement"] == type_logement,"price"].dropna()
+        fig.add_trace(
+            go.Box(
+                y=valeurs,
+                name=type_logement,
+                width=0.65,
+                marker_color=couleurs[i % len(couleurs)],
+                boxmean="sd",
+                boxpoints=False,
+                hovertemplate=(
+                    "<b>%{x}</b><br>"
+                    "Prix : %{y:.2f} €<extra></extra>"
+                )
+            )
+        )
+    fig.update_layout(
+        title=dict(
+            text=f"Distribution des prix · {_lieu(arr)}",
+            x=0.5,
+            xanchor="center"
+        ),
+        xaxis_title="Type de logement",
+        yaxis_title="Prix de la nuitée (€)",
+        template="plotly_white",
+        height=550,
+        boxmode="group",
+        hovermode="closest",
+        showlegend=False,
+        margin=dict(l=50, r=30, t=80, b=80)
     )
-    if geo:
-        fig.update_layout(map_layers=[{"sourcetype": "geojson", "source": geo, "type": "line",
-                                       "color": "#222222", "line": {"width": 1.5}}])
+    fig.update_yaxes(
+        rangemode="tozero",
+        showgrid=True,
+        gridcolor="#eeeeee"
+    )
     return fig
-"""
 
-# A REVOIR
-def fig_heatmap(df, type_=None):
+
+
+def _aire(anneau):
+    """Aire signée d'un contour (formule du lacet)."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(anneau, anneau[1:] + anneau[:1])) / 2
+
+
+def _centroides(geo, champ=CHAMP_ARR):
+    """Centre de chaque arrondissement : {numéro: (lat, lon)}, centroïde du plus grand polygone."""
+    centres = {}
+    for f in geo["features"]:
+        g = f["geometry"]
+        polygones = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+        anneau = max((p[0] for p in polygones), key=lambda r: abs(_aire(r)))  # contour extérieur
+        aire = _aire(anneau)
+        cx = cy = 0.0
+        for a, b in zip(anneau, anneau[1:] + anneau[:1]):
+            croix = a[0] * b[1] - b[0] * a[1]
+            cx += (a[0] + b[0]) * croix
+            cy += (a[1] + b[1]) * croix
+        if aire == 0:  # polygone dégénéré : moyenne des sommets
+            lon = sum(p[0] for p in anneau) / len(anneau)
+            lat = sum(p[1] for p in anneau) / len(anneau)
+        else:
+            lon, lat = cx / (6 * aire), cy / (6 * aire)
+        centres[int(f["properties"][champ])] = (lat, lon)
+    return centres
+
+
+def fig_heatmap(df, geo, type_=None):
+    """Carte de Paris : couleur = volume d'annonces, texte = prix moyen par nuit."""
     d = _filtre(df, type_=type_)
     if d.empty:
         return None
-    vol = d.pivot_table(index="arrondissement", columns="type_logement", values="nb_logements", aggfunc="sum")
-    prix = d.pivot_table(index="arrondissement", columns="type_logement", values="prix_moyen", aggfunc="mean")
-    labels = prix.apply(lambda c: c.map(lambda v: "" if pd.isna(v) else f"{v:.0f} €"))
-    fig, ax = plt.subplots(figsize=(6, 8))
-    sns.heatmap(vol, annot=labels, fmt="", cmap="Blues", cbar_kws={"label": "Nombre de logements"}, ax=ax)
-    ax.set_title("Volume (couleur) et prix moyen (texte)")
-    ax.set_ylabel("Arrondissement")
-    ax.set_xlabel("Type de logement")
-    return fig
+    d = d.assign(total=d["prix_moyen"] * d["nb_logements"])
+    agg = d.groupby("arrondissement", as_index=False)[["nb_logements", "total"]].sum()
+    agg["prix_moyen"] = agg["total"] / agg["nb_logements"]  # moyenne pondérée par le volume
 
-
-"""def fig_carte_airbnb(df, geo, pieces=2):
-    d = _filtre(df, type_=type_)
-    data = d.groupby("arrondissement", as_index=False)["loyer_ref"].mean().round(2)
-    if data.empty:
-        return None
     if hasattr(px, "choropleth_map"):  # plotly 5.24 ou plus
         trace, fond = px.choropleth_map, {"map_style": "carto-positron"}
+        texte = go.Scattermap
     else:
         trace, fond = px.choropleth_mapbox, {"mapbox_style": "carto-positron"}
-    fig = trace(data, geojson=geo, locations="arrondissement", featureidkey=f"properties.{CHAMP_ARR}",
-                color="loyer_ref", color_continuous_scale="Blues", center=CENTRE_PARIS, zoom=10.5,
-                opacity=0.8, labels={"loyer_ref": "Loyer (€/m²)", "arrondissement": "Arrondissement"},
-                title=f"Loyer de référence · {LIBELLE_PIECES[pieces]} · {_statut(meuble)}", **fond)
+        texte = go.Scattermapbox
+    fig = trace(
+        agg, geojson=geo, locations="arrondissement", featureidkey=f"properties.{CHAMP_ARR}",
+        color="nb_logements", color_continuous_scale="viridis",
+        center=CENTRE_PARIS, zoom=10.5, opacity=0.80, hover_data={"prix_moyen": ":.0f"},
+        labels={"nb_logements": "Logements", "arrondissement": "Arrondissement", "prix_moyen": "Prix moyen (€)"},
+        title=f"Volume (couleur) et prix moyen par nuit (texte) · {'tous types' if type_ is None else type_}",
+        **fond,
+    )
+
+    # Le prix moyen est écrit au centre de chaque arrondissement
+    centres = _centroides(geo)
+    agg = agg[agg["arrondissement"].isin(centres)]
+    fig.add_trace(texte(
+        lat=[centres[a][0] for a in agg["arrondissement"]],
+        lon=[centres[a][1] for a in agg["arrondissement"]],
+        mode="text", text=[f"{p:.0f} €" for p in agg["prix_moyen"]],
+        textfont={"size": 13, "color": "#0b1b27"}, hoverinfo="skip", showlegend=False,
+    ))
     fig.update_layout(margin={"l": 0, "r": 0, "t": 50, "b": 0}, height=600)
-    return fig"""
+    return fig
+
 
 def fig_equipements(df):
     fig, ax = plt.subplots(figsize=(7, 4.5))
-    sns.barplot(data=df, y="nom", x="pct", color="#6baed6", ax=ax)
+    sns.barplot(data=df, y="nom", x="pct", color="#0072B2", ax=ax)
     ax.set_xlabel("% des logements")
     ax.set_ylabel("")
     ax.set_title("Équipements les plus présents")
@@ -138,25 +220,59 @@ def _filtre_loyers(df, arrondissement=None, quartier=None, pieces=None, meuble=N
     return df
 
 
+COULEURS_EPOQUES = ["#0072B2", "#E69F00","#009E73","#D55E00"]
+
 def fig_loyers_pieces_epoque(df, arrondissement=None, quartier=None, meuble=True):
+    """Barres groupées : pièces en x, une barre par époque de construction, loyer de référence en y."""
     d = _filtre_loyers(df, arrondissement=arrondissement, quartier=quartier, meuble=meuble)
     if d.empty:
         return None
+    for col in ("loyer_max", "loyer_min"):  # colonnes facultatives
+        if col not in d:
+            d = d.assign(**{col: float("nan")})
+
     pieces = [p for p in ORDRE_PIECES if p in d["pieces"].unique()]
     epoques = [e for e in ORDRE_EPOQUES if e in d["epoque"].unique()]
-    fig, ax = plt.subplots(figsize=(9, 5))
-    sns.barplot(data=d, x="pieces", y="loyer_ref", hue="epoque", order=pieces, hue_order=epoques,
-                palette="plasma", errorbar=None, ax=ax)
-    ax.set_xticks(range(len(pieces)))
-    ax.set_xticklabels([LIBELLE_PIECES[p] for p in pieces])
-    for conteneur in ax.containers:
-        ax.bar_label(conteneur, fmt="%.1f", fontsize=8, padding=2)
+    x = [LIBELLE_PIECES[p] for p in pieces]
+    agg = d.groupby(["pieces", "epoque"]).agg(
+        ref=("loyer_ref", "mean"), maxi=("loyer_max", "mean"), mini=("loyer_min", "mean"))
+
+    # Une table par époque, alignée sur les pièces (trou si une combinaison n'existe pas)
+    tab = {e: agg.xs(e, level="epoque").reindex(pieces) for e in epoques}
+
+    fig = go.Figure()
+    for e in epoques:
+        t = tab[e]
+        fig.add_bar(
+            x=x, y=t["ref"], name=e, marker_color=COULEURS_EPOQUES[ORDRE_EPOQUES.index(e)],
+            texttemplate="%{y:.1f}", textposition="outside", cliponaxis=False,
+            customdata=t[["ref", "maxi", "mini"]].to_numpy(),
+            hovertemplate="%{customdata[0]:.1f} €/m² (min %{customdata[2]:.1f} · max %{customdata[1]:.1f})<extra></extra>",
+        )
+
+    # Boutons pour changer de mesure : loyer de référence, majoré (max) ou minoré (min)
+    menus = []
+    if d["loyer_max"].notna().any() and d["loyer_min"].notna().any():
+        mesures = {"Loyer de référence": "ref", "Loyer majoré (max)": "maxi", "Loyer minoré (min)": "mini"}
+        menus = [{
+            "type": "buttons", "direction": "right", "x": 0, "y": 1.2, "xanchor": "left", "showactive": True,
+            "buttons": [{"label": nom, "method": "update",
+                         "args": [{"y": [tab[e][col].tolist() for e in epoques]},
+                                  {"yaxis.title.text": f"{nom} (€/m²)"}]}
+                        for nom, col in mesures.items()],
+        }]
+
     lieu = _lieu(arrondissement) + (f", quartier {quartier}" if quartier else "")
-    ax.set_title(f"Loyer de référence · {lieu} · {_statut(meuble)}")
-    ax.set_xlabel("Nombre de pièces")
-    ax.set_ylabel("Loyer de référence (€/m²)")
-    ax.legend(title="Époque de construction", loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False)
-    fig.tight_layout()
+    fig.update_layout(
+        title=f"Loyer de référence · {lieu} · {_statut(meuble)}",
+        template="plotly_white", barmode="group", bargap=0.2, bargroupgap=0.05,
+        hovermode="x unified", separators=", ", height=500,
+        margin={"l": 10, "r": 10, "t": 130, "b": 10},
+        legend={"title": {"text": "Époque de construction"}, "orientation": "h", "x": 0, "y": 1.08},
+        xaxis={"title": "Nombre de pièces"},
+        yaxis={"title": "Loyer de référence (€/m²)", "rangemode": "tozero"},
+        updatemenus=menus,
+    )
     return fig
 
 
@@ -170,7 +286,7 @@ def fig_carte_loyers(df, geo, pieces=2, meuble=True):
     else:
         trace, fond = px.choropleth_mapbox, {"mapbox_style": "carto-positron"}
     fig = trace(data, geojson=geo, locations="arrondissement", featureidkey=f"properties.{CHAMP_ARR}",
-                color="loyer_ref", color_continuous_scale="Blues", center=CENTRE_PARIS, zoom=10.5,
+                color="loyer_ref", color_continuous_scale="viridis", center=CENTRE_PARIS, zoom=10.5,
                 opacity=0.8, labels={"loyer_ref": "Loyer (€/m²)", "arrondissement": "Arrondissement"},
                 title=f"Loyer de référence · {LIBELLE_PIECES[pieces]} · {_statut(meuble)}", **fond)
     fig.update_layout(margin={"l": 0, "r": 0, "t": 50, "b": 0}, height=600)
@@ -183,7 +299,7 @@ def fig_detail_quartiers(df, arrondissement, pieces=2, meuble=True):
     if t.empty:
         return None
     fig, ax = plt.subplots(figsize=(7, 3))
-    sns.barplot(data=t, y="nom_quartier", x="loyer_ref", color="#1d6a96", ax=ax)
+    sns.barplot(data=t, y="nom_quartier", x="loyer_ref", color="#0072B2", ax=ax)
     ax.bar_label(ax.containers[0], fmt="%.1f €", padding=3)
     ax.set_xlabel("Loyer de référence (€/m²)")
     ax.set_ylabel("")
