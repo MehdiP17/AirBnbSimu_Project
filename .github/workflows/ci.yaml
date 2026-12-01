@@ -1,0 +1,145 @@
+# =============================================================================
+# CI = « Intégration Continue »
+# -----------------------------------------------------------------------------
+# Un workflow GitHub Actions est une liste de tâches que GitHub exécute
+# automatiquement sur une machine à lui, sans que personne ne clique.
+#
+# But de ce fichier : à chaque fois que quelqu'un envoie du code, vérifier
+# tout seul que « rien n'est cassé ». Si une vérification échoue, GitHub
+# affiche une croix rouge ❌ ; sinon une coche verte ✅.
+#
+# Fichier lu par GitHub : il DOIT rester dans .github/workflows/
+# Aucun secret (mot de passe, clé) n'est nécessaire.
+#
+# Étape 1 : vérifier que tout le code Python compile.
+# Étape 2 : vérifier que les 3 images Docker (api, streamlit, etl) se construisent.
+# Étape 3 : démarrer l'API dans Docker et tester /health puis /predict.
+# Étapes prévues ensuite : pytest, ETL planifié (avec secrets), déploiement Render.
+#
+# SÉCURITÉ : ce workflow n'utilise AUCUN secret. Il ne peut donc rien écrire
+# sur AWS S3 ni sur Supabase, et il ne lance JAMAIS l'ETL (seulement la
+# construction de son image).
+# =============================================================================
+
+# Nom affiché dans l'onglet « Actions » de GitHub
+# (nom général : il regroupe la compilation, le build Docker et le test de l'API)
+name: Contrôle qualité Airbnb Simu
+
+# -----------------------------------------------------------------------------
+# QUAND le workflow se lance
+# -----------------------------------------------------------------------------
+on:
+  # À chaque « git push » sur la branche main UNIQUEMENT
+  # (les pushs sur dev-mirado, dev-anahi, etc. ne lancent rien)
+  push:
+    branches: [main]
+
+  # À chaque pull request qui VISE la branche main : le contrôle tourne sur
+  # le code proposé AVANT la fusion (c'est le but : ne pas casser main).
+  pull_request:
+    branches: [main]
+
+  # Lancement MANUEL : bouton « Run workflow » dans l'onglet Actions de GitHub.
+  # Permet de tester le workflow sur n'importe quelle branche (ex. dev-mirado)
+  # sans faire de commit. On choisit la branche dans le menu déroulant.
+  # (La liste des déclencheurs automatiques ci-dessus reste limitée à main.)
+  workflow_dispatch:
+
+# -----------------------------------------------------------------------------
+# QUOI faire : une liste de « jobs » (tâches). Chaque job tourne sur sa
+# propre machine. Ici nous en avons 3 : compile, docker-build, api-smoke-test.
+# -----------------------------------------------------------------------------
+jobs:
+  compile:
+    # Nom du job affiché dans GitHub (l'identifiant « compile » reste interne)
+    name: Compilation du code Python
+    # Machine virtuelle prêtée par GitHub : un Linux Ubuntu tout propre
+    # (il disparaît à la fin du job)
+    runs-on: ubuntu-latest
+
+    # Les étapes du job, exécutées l'une après l'autre.
+    # Si une étape échoue, les suivantes ne sont pas lancées.
+    steps:
+      # Étape 1 : copier le code du dépôt sur la machine.
+      # Sans ça, la machine est vide et n'a aucun de nos fichiers.
+      - uses: actions/checkout@v4
+
+      # Étape 2 : installer Python 3.12 sur la machine.
+      # (la version de Python utilisée dans nos Dockerfile)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Étape 3 : vérifier la syntaxe de tous les fichiers .py des dossiers
+      #   api/       -> l'API FastAPI (/health, /predict)
+      #   streamlit/ -> l'application et ses pages
+      #   ML/        -> l'entraînement du modèle
+      #   src/       -> l'ETL (extract, transform, load)
+      # « compileall » lit chaque fichier sans l'exécuter : une faute de
+      # frappe ou une parenthèse oubliée fait échouer l'étape.
+      # « -q » = quiet : n'affiche rien si tout va bien.
+      - name: Vérifier que le code compile
+        run: python -m compileall -q api streamlit ML src
+
+  # ---------------------------------------------------------------------------
+  # Étape 2 : les images Docker se construisent-elles ?
+  # Cette étape aurait permis de repérer : dépendance manquante dans requirements.txt, etc.
+  # ---------------------------------------------------------------------------
+  docker-build:
+    name: Construction des images Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Construit api, streamlit ET etl (le service etl est dans un « profile »,
+      # d'où --profile etl). On NE le lance PAS : on vérifie seulement qu'il se construit.
+      # Le fichier .env n'existe pas ici : ce n'est pas grave (required: false).
+      - name: Construire les 3 images
+        run: docker compose --profile etl build
+
+  # ---------------------------------------------------------------------------
+  # Étape 3 : l'API démarre-t-elle et répond-elle correctement ?
+  # Aucune base de données ni secret nécessaire : le modèle est dans le dépôt
+  # (api/model.joblib).
+  # ---------------------------------------------------------------------------
+  api-smoke-test:
+    name: Test de l'API (/health et /predict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # --build : construit l'image ; --wait : attend que le healthcheck Docker
+      # (GET /health) soit au vert. Si l'API plante au démarrage, l'étape échoue.
+      - name: Démarrer l'API dans Docker
+        run: docker compose up -d --build --wait api
+
+      # /health doit répondre {"status":"ok"} ; curl --fail échoue si code >= 400
+      - name: Tester /health
+        run: curl --fail --silent --show-error http://localhost:8000/health
+
+      # /predict avec un logement valide : doit renvoyer un prix (nombre)
+      - name: Tester /predict avec un logement valide
+        run: |
+          reponse=$(curl --fail --silent --show-error -X POST http://localhost:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{"district": 11, "accommodates": 4, "bedrooms": 1, "bathrooms": 1, "n_amenities": 25, "checkin_month": 7}')
+          echo "Réponse : $reponse"
+          # Vérifie que la réponse contient bien un champ "price" numérique
+          echo "$reponse" | python3 -c "import sys, json; d = json.load(sys.stdin); assert isinstance(d['price'], (int, float)) and d['price'] > 0"
+
+      # /predict avec un arrondissement impossible (25) : l'API doit REFUSER (422)
+      - name: Tester que /predict refuse un arrondissement invalide
+        run: |
+          code=$(curl --silent --output /dev/null --write-out "%{http_code}" -X POST http://localhost:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{"district": 25, "accommodates": 4, "n_amenities": 25, "checkin_month": 7}')
+          echo "Code HTTP : $code"
+          test "$code" = "422"
+
+      # S'exécute même si une étape précédente a échoué : affiche les messages de
+      # l'API pour comprendre pourquoi, puis éteint les conteneurs.
+      - name: Afficher les logs puis arrêter
+        if: always()
+        run: |
+          docker compose logs api
+          docker compose down
