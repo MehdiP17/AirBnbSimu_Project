@@ -5,3 +5,4 @@ python-dotenv==1.2.4
 supabase==2.34.1
 sqlalchemy==2.1.9
 psycopg2-binary==2.9.13
+psycopg[binary]

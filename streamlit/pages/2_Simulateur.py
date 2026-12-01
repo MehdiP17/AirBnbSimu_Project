@@ -135,30 +135,33 @@ with st.form("listing_form"):
     envoyer = st.form_submit_button("Lancer la simulation")
 
 if envoyer:
-    donnees = {
-        "arrondissement": int(district),
-        "pieces": int(pieces),
-        "surface_m2": float(surface),
-        "capacite": int(capacite),
-        "equipements": equipements,
-    }
+    # TEST LOCAL (Mirado) : on adapte la saisie aux champs attendus par l'API (mêmes noms que le modèle).
+    # Un appel par mois d'arrivée, puis on moyenne les 12 prix.
+    prix_par_mois = []
     try:
-        reponse = requests.post(f"{API_URL}/predict", json=donnees, timeout=5)
-        reponse.raise_for_status()
-        resultat = reponse.json()
+        for mois in range(1, 13):
+            donnees = {
+                "district": int(district),
+                "accommodates": int(capacite),
+                "bedrooms": max(int(pieces) - 1, 0),   # pièces = chambres + 1
+                "bathrooms": 1.0,                       # valeur par défaut (non demandée à l'utilisateur)
+                "n_amenities": len(equipements),
+                "checkin_month": mois,
+            }
+            reponse = requests.post(f"{API_URL}/predict", json=donnees, timeout=5)
+            reponse.raise_for_status()
+            prix_par_mois.append(reponse.json()["price"])
     except requests.RequestException as erreur:
-        st.error(f"API injoignable ({API_URL}) : {erreur.__class__.__name__}")
+        st.error(f"API injoignable ou refus ({API_URL}) : {erreur.__class__.__name__}")
         st.stop()
 
-    prix = resultat["prix_nuit"]
-    st.metric("Prix estimé par nuit", f"{prix:.0f} €")
-    if resultat.get("modele") == "provisoire":
-        st.caption("⚠️ Prix provisoire : le vrai modèle n'est pas encore branché.")
+    prix = sum(prix_par_mois) / len(prix_par_mois)
+    st.metric("Prix estimé par nuit (moyenne sur 12 mois)", f"{prix:.0f} €")
 
     # Verdict d'EXEMPLE : 3 scénarios d'occupation (prudent / central / favorable)
     st.subheader("Revenu mensuel net (exemple)")
     scenarios = {"Prudent": 0.72, "Central": 0.50, "Favorable": 0.305}
-    nets = {nom: prix * 30 * taux * (1 - COMMISSION) for nom, taux in scenarios.items()}
+    nets = {nom: prix * 30 * taux * (1 - DEFAULT_COMMISSION) for nom, taux in scenarios.items()}
     colonnes = st.columns(3)
     for col, (nom, net) in zip(colonnes, nets.items()):
         verdict = "Airbnb ✅" if net > loyer else "Bail classique 🏠"
