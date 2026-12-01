@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 #chemin partagé
-API_PATH = BASE_DIR / "API"
+API_PATH = BASE_DIR / "api"
 
 # On expose directement les fonctions principales pour simplifier les imports
 from .ml_extract import extract_ml_all
