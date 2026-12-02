@@ -53,18 +53,6 @@ SELECT l.district AS arrondissement,
     WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
     GROUP BY 1, 2;
 
---## KPI 5: Top 10 des équipements les plus présents dans les logements.
--- Type de graphique: diagramme en barres horizontales ordonnées.
--- Tables: "listing_amenities".
-
---SELECT a.name AS nom,
---       COUNT(*) AS nb_logements,
---       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pct
---    FROM listing_amenities la
---    JOIN amenities a ON a.amenity_id = la.amenity_id
---    GROUP BY a.name
---    ORDER BY nb_logements DESC
---    LIMIT 10;
 
 --#KPI 5bis: Evolution du prix moyen en fonction du nombre d'équipements.
 -- Type de graphique: trendline
