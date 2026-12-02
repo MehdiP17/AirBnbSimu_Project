@@ -184,6 +184,7 @@ def fig_heatmap(df, geo, type_=None):
         title=f"Volume (couleur) et prix moyen par nuit (texte) · {'tous types' if type_ is None else type_}",
         **fond,
     )
+    fig.update_traces(marker_line_width=1.2, marker_line_color="#000000")  # contours des arrondissements
 
     # Le prix moyen est écrit au centre de chaque arrondissement
     centres = _centroides(geo)
@@ -192,7 +193,7 @@ def fig_heatmap(df, geo, type_=None):
         lat=[centres[a][0] for a in agg["arrondissement"]],
         lon=[centres[a][1] for a in agg["arrondissement"]],
         mode="text", text=[f"{p:.0f} €" for p in agg["prix_moyen"]],
-        textfont={"size": 13, "color": "#0b1b27"}, hoverinfo="skip", showlegend=False,
+        textfont={"size": 13, "color": "#0b1b27","weight":"bold"}, hoverinfo="skip", showlegend=False,
     ))
     fig.update_layout(margin={"l": 0, "r": 0, "t": 50, "b": 0}, height=600)
     return fig
@@ -277,18 +278,33 @@ def fig_loyers_pieces_epoque(df, arrondissement=None, quartier=None, meuble=True
 
 
 def fig_carte_loyers(df, geo, pieces=2, meuble=True):
+    """Carte de Paris : couleur et texte = loyer de référence moyen (€/m²) par arrondissement."""
     d = _filtre_loyers(df, pieces=pieces, meuble=meuble)
     data = d.groupby("arrondissement", as_index=False)["loyer_ref"].mean().round(2)
     if data.empty:
         return None
     if hasattr(px, "choropleth_map"):  # plotly 5.24 ou plus
-        trace, fond = px.choropleth_map, {"map_style": "carto-positron"}
+        trace, fond, texte = px.choropleth_map, {"map_style": "carto-positron"}, go.Scattermap
     else:
-        trace, fond = px.choropleth_mapbox, {"mapbox_style": "carto-positron"}
+        trace, fond, texte = px.choropleth_mapbox, {"mapbox_style": "carto-positron"}, go.Scattermapbox
     fig = trace(data, geojson=geo, locations="arrondissement", featureidkey=f"properties.{CHAMP_ARR}",
-                color="loyer_ref", color_continuous_scale="viridis", center=CENTRE_PARIS, zoom=10.5,
-                opacity=0.8, labels={"loyer_ref": "Loyer (€/m²)", "arrondissement": "Arrondissement"},
-                title=f"Loyer de référence · {LIBELLE_PIECES[pieces]} · {_statut(meuble)}", **fond)
+                color="loyer_ref", color_continuous_scale="viridis",
+                center=CENTRE_PARIS, zoom=10.5, opacity=0.85,
+                labels={"loyer_ref": "Loyer (€/m²)", "arrondissement": "Arrondissement"},
+                title=f"Loyer de référence (€/m²) · {LIBELLE_PIECES[pieces]} · {_statut(meuble)}", **fond)
+    fig.update_traces(marker_line_width=1.2, marker_line_color="#000000")  # contours des arrondissements
+
+    # Le loyer moyen au m² est écrit au centre de chaque arrondissement
+    centres = _centroides(geo)
+    data = data[data["arrondissement"].isin(centres)]
+    fig.add_trace(texte(
+        lat=[centres[a][0] for a in data["arrondissement"]],
+        lon=[centres[a][1] for a in data["arrondissement"]],
+        mode="text", text=[f"{v:.1f}".replace(".", ",") + " €" for v in data["loyer_ref"]],
+        textfont={"size": 12, "color": "#0b1b27","weight":"bold"},
+        hoverinfo="skip",  # le texte ne capte ni survol ni clic : le clic sur l'arrondissement reste actif
+        showlegend=False,
+    ))
     fig.update_layout(margin={"l": 0, "r": 0, "t": 50, "b": 0}, height=600)
     return fig
 
