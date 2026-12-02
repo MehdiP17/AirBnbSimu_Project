@@ -81,12 +81,13 @@ def volume_prix() -> pd.DataFrame:
 
 def equipements() -> pd.DataFrame:
     return lire("""
-        SELECT a.name AS nom,
-               COUNT(*) AS nb_logements,
-               ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pct
-        FROM listing_amenities la JOIN amenities a ON a.amenity_id = la.amenity_id
-        GROUP BY a.name ORDER BY nb_logements DESC LIMIT 10
+        SELECT l.n_amenities,
+            ROUND(AVG(ls.price),1) AS prix_moyen
+        FROM listings l JOIN listing_snapshots ls ON l.listing_id=ls.listing_id
+        GROUP BY 1
+        ORDER BY l.n_amenities ASC
     """)
+
 
 
 # ---------- Loyers de référence ----------

@@ -53,7 +53,7 @@ st.markdown("*À noter : la réglementation parisienne limite la location de la 
 
 st.header("2. Se positionner face à la concurrence")
 
-st.markdown("""Enfin, découvrez la distribution des prix à la nuitée selon le type de logement, accompagnée du classement des 10 équipements les plus fréquemment proposés dans les annonces.
+st.markdown("""Enfin, découvrez la distribution des prix à la nuitée selon le type de logement, ainsi que l'évolution du prix moyen de la nuitée en fonction du nombre d'équipements proposés.
 
 Ces deux représentations vous permettront de mieux positionner votre bien sur le marché. En effet, au-delà de sa typologie et de sa localisation, les équipements mis à disposition des voyageurs constituent un facteur important dans le positionnement tarifaire de votre logement.""")
 
@@ -61,9 +61,9 @@ col1, col2 = st.columns(2)
 with col1:
     st.subheader("Fourchette de prix par type")  # viz 4
     montrer(viz_projet.fig_prix_boxplot(data_request.prix_nuitee(), arr))
-#with col2:
-    #st.subheader("Équipements les plus présents")  # viz 8
-    #montrer(viz_projet.fig_equipements(data_request.equipements()))
+with col2:
+    st.subheader("Équipements les plus présents")  # viz 8
+    montrer(viz_projet.fig_equipements(data_request.equipements()))
 
 with st.expander("ℹ️ Comment lire Fourchette de prix par type ?", expanded=False):
 
