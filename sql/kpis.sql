@@ -29,16 +29,16 @@ SELECT l.district AS arrondissement,
 -- Type de graphique: carte interactive.
 -- Tables: "listings" et "listings_snapshots". Filtre: rooms.
 
-SELECT l.listing_id,
-       l.latitude,
-       l.longitude,
-       l.district AS arrondissement,
-       {SQL_TYPE} AS type_logement,
-       s.price
-    FROM listing_snapshots s
-    JOIN listings l ON l.listing_id = s.listing_id
-    WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
-    GROUP BY 1, 2, 3, 4, 5;
+--SELECT l.listing_id,
+--       l.latitude,
+--       l.longitude,
+--       l.district AS arrondissement,
+--       {SQL_TYPE} AS type_logement,
+--       s.price
+--    FROM listing_snapshots s
+--    JOIN listings l ON l.listing_id = s.listing_id
+--    WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
+--    GROUP BY 1, 2, 3, 4, 5;
 
 --## KPI 4: volumes d'annonces par arrondissement (couleur) et prix moyen (texte).
 -- Type de graphique: carte interactive.
@@ -57,14 +57,24 @@ SELECT l.district AS arrondissement,
 -- Type de graphique: diagramme en barres horizontales ordonnées.
 -- Tables: "listing_amenities".
 
-SELECT a.name AS nom,
-       COUNT(*) AS nb_logements,
-       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pct
-    FROM listing_amenities la
-    JOIN amenities a ON a.amenity_id = la.amenity_id
-    GROUP BY a.name
-    ORDER BY nb_logements DESC
-    LIMIT 10;
+--SELECT a.name AS nom,
+--       COUNT(*) AS nb_logements,
+--       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM listings), 1) AS pct
+--    FROM listing_amenities la
+--    JOIN amenities a ON a.amenity_id = la.amenity_id
+--    GROUP BY a.name
+--    ORDER BY nb_logements DESC
+--    LIMIT 10;
+
+--#KPI 5bis: Evolution du prix moyen en fonction du nombre d'équipements.
+-- Type de graphique: trendline
+-- Tables: "listing" et "listing_snapshots"
+SELECT l.n_amenities,
+       ROUND(AVG(ls.price),1) AS prix_moyen
+       FROM listings l JOIN listing_snapshots ls ON l.listing_id=ls.listing_id
+       GROUP BY 1
+       ORDER BY l.n_amenities ASC;
+
 
 -- ######## PART 2: KPI loyers annuels ########
 
