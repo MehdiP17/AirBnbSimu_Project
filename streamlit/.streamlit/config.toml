@@ -15,3 +15,58 @@ fileWatcherType = "poll"
 [browser]
 # Ne pas envoyer de statistiques d'utilisation à Streamlit
 gatherUsageStats = false
+
+# Réglages communs au mode clair et au mode sombre : polices, formes, titres
+[theme]
+# Police de tout le texte et des titres, chargée depuis Google Fonts (nom:adresse)
+font = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+codeFont = "Space Mono:https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+codeFontSize = ".75rem"
+# Titres : graisse de h1 à h6, taille de h1 et h2
+headingFontWeights = [600, 500, 500, 500, 500, 500]
+headingFontSizes = ["3rem", "2rem"]
+# Bordure visible autour des champs de saisie
+showWidgetBorder = true
+# Coins arrondis ; "full" = boutons en forme de pilule
+baseRadius = "0.75rem"
+buttonRadius = "full"
+# Bordure entre la barre latérale et la page
+showSidebarBorder = true
+# Couleurs des graphiques (une par série)
+chartCategoricalColors = ["#0ea5e9", "#059669", "#fbbf24"]
+
+# Barre latérale, commun aux deux modes : taille des titres
+[theme.sidebar]
+headingFontSizes = ["1.6rem", "1.4rem", "1.2rem"]
+
+# Mode clair : seulement les couleurs
+[theme.light]
+# Couleur principale : bouton "primary", mois choisis, radio, champ actif
+primaryColor = "#0749a7"
+# Fond de la page, fond des champs et des blocs, texte, liens, bordures
+backgroundColor = "#fdfdf8"
+secondaryBackgroundColor = "#ecebe3"
+textColor = "#3d3a2a"
+linkColor = "#3d3a2a"
+borderColor = "#d3d2ca"
+codeBackgroundColor = "#ecebe4"
+
+[theme.light.sidebar]
+backgroundColor = "#f0f0ec"
+secondaryBackgroundColor = "#ecebe3"
+dataframeHeaderBackgroundColor = "#e4e4e0"
+
+# Mode sombre : mêmes rôles, couleurs foncées (orange un peu plus clair pour rester lisible)
+[theme.dark]
+primaryColor = "#d98b6f"
+backgroundColor = "#1f1e1a"
+secondaryBackgroundColor = "#2b2a25"
+textColor = "#f0efe8"
+linkColor = "#f0efe8"
+borderColor = "#4a483f"
+codeBackgroundColor = "#2b2a25"
+
+[theme.dark.sidebar]
+backgroundColor = "#191814"
+secondaryBackgroundColor = "#2b2a25"
+dataframeHeaderBackgroundColor = "#2b2a25"
