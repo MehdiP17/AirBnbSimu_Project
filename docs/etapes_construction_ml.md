@@ -58,6 +58,11 @@ Les prix prédits sont potentiellement plafonnés par des hypothèses fortes dan
 
 Or ces deux variables sont susceptibles d'avoir un impact sur le prix que l'utilisateur pourrait proposer. 
 
+Le score: nous retenons la MAE en validation croisée comme critère de choix d'un modèle ou de l'autre.
+Elle s'exprime en euros et correspond directement à l'erreur moyenne subie par l'utilisateur
+Par ailleurs elle est moins influencée que le R² par les quelques biens atypiques au prix extrême. 
+Le R² est conservé comme indicateur complémentaire de la part de variance expliquée.
+
 **Ces points seraient à vérifier.**
 
 ## 7 - Pistes d'améliorations de la prédiction
@@ -66,5 +71,6 @@ Les scores obtenus sont potentiellement plafonnés par le manque de données sur
 * La localisation précise du logement au sein d'un arrondissement car la disparité de prix au sein d'un même arrondissement peut être grande.
 * Le type d'équipement présent dans l'appartement. Avoir une climatisation pour une location au mois d'août n'a pas la même valeur qu'avoir un sèche-cheveux. 
 * La présence d'un balcon ou d'une vue peut avoir un impact sur le prix. 
+* Faire tourner le modèle avec un log(prix) car la distribution des prix est très asymétrique avec beaucoup de valeurs élevées. 
 
 **Ces points seraient à vérifier.**
