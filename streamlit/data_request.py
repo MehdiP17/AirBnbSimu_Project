@@ -16,10 +16,24 @@ ANNEE_LOYERS = 2025
 CHEMIN_GEOJSON = Path(__file__).resolve().parent / "arrondissements.geojson"
 
 
-@st.cache_resource
 def get_engine():
-    """Une seule connexion partagée par toute l'application."""
-    url = os.environ["SUPABASE_CONNECTION_STRING"]
+    """Une seule connexion partagée par toute l'application.
+    Si l'adresse de Supabase manque (.env absent ou incomplet) : message clair et arrêt de la page."""
+    url = os.getenv("SUPABASE_CONNECTION_STRING")
+    if not url:
+        st.error(
+            "Fichier .env manquant ou incomplet : la variable SUPABASE_CONNECTION_STRING "
+            "n'est pas définie, impossible de lire les données.  \n"
+            "Copiez .env.example vers .env à la racine du projet, remplissez les valeurs, "
+            "puis relancez l'application."
+        )
+        st.stop()
+    return _creer_engine(url)
+
+
+@st.cache_resource
+def _creer_engine(url: str):
+    """Crée la connexion une seule fois (mise en cache)."""
     url = url.replace("postgres://", "postgresql://", 1)
     url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return create_engine(url, pool_pre_ping=True)
