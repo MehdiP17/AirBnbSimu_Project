@@ -29,10 +29,18 @@ Dictionnaire : [docs/data_dictionnary.xlsx](docs/data_dictionnary.xlsx).
 
 - Docker et Docker Compose
 - Python 3.12 (pour lancer l'ETL ou le ML hors Docker)
-- Un fichier `.env` à la racine
-- Un compte AWS avec un bucket S3 dont les clés sont définies dans le fichier .env
+- Un fichier `.env` à la racine (non versionné); en CI, les valeurs proviennent des *GitHub Secrets/Variables*
+- Un compte AWS dont les clés sont définies dans le fichier .env
 - Un compte Supabase dont les clés sont définies dans le fichier .env;  
-les tables sont ensuite créées dans Supabase avec sql/schema.sql
+
+
+### Mise en route
+
+1. **Supabase** : les tables sont créées dans Supabase avec sql/schema.sql. Récupérer les clés et chaîne de connexion
+   (`postgresql://...`).
+2. **S3** : créer un bucket dans une région, puis un utilisateur IAM affecté à un groupe avec les permissions suivantes
+   `AmazonS3ExpressFullAccess` / `AmazonS3FilesFullAccess` / `AmazonS3FullAccess` ; récupérer les clés.
+
 
 ### Lancer l'application (API + Streamlit)
 
