@@ -12,8 +12,8 @@
 # Si les données de S3 sont cassées, le job échoue : c'est le but.
 #
 # SÉCURITÉ (important) :
-#   - Lancement MANUEL uniquement (bouton « Run workflow »). Jamais sur un push
-#     ni sur une pull request, jamais planifié.
+#   - Lancement MANUEL (bouton « Run workflow ») ou AUTOMATIQUE une fois par mois
+#     (simulation seulement). Jamais sur un push ni sur une pull request.
 #   - DRY_RUN est écrit en dur à « true » ci-dessous : aucun réglage ne permet
 #     d'écrire pour de vrai depuis ce fichier.
 #   - Seuls les 4 secrets AWS sont donnés au job (lecture de S3 par transform).
@@ -33,6 +33,15 @@ name: ETL en simulation (aucune écriture)
 on:
   # Lancement manuel : bouton « Run workflow » dans l'onglet Actions
   workflow_dispatch:
+
+  # Lancement AUTOMATIQUE : une fois par mois, le 1er à 03:00 UTC (4 h ou 5 h à Paris).
+  # Format cron : minute heure jour-du-mois mois jour-de-la-semaine.
+  # C'est toujours une SIMULATION (DRY_RUN=true plus bas) : rien n'est écrit dans S3 ni Supabase.
+  # Si les données de S3 sont cassées, le job devient rouge et GitHub envoie un e-mail.
+  # Notes GitHub : lu sur la branche main uniquement ; peut démarrer avec quelques minutes
+  # de retard ; désactivé automatiquement après 60 jours sans activité sur un dépôt public.
+  schedule:
+    - cron: "0 3 1 * *"
 
 # Le job ne peut que lire le code du dépôt
 permissions:
