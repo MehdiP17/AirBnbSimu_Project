@@ -1,0 +1,88 @@
+# =============================================================================
+# ETL À BLANC (DRY_RUN) — extract -> transform -> load, SANS rien écrire
+# -----------------------------------------------------------------------------
+# Ce workflow lance le pipeline de données (src/etl.py) dans Docker, mais en
+# mode « répétition » :
+#   - extract  : SAUTÉ (rien n'est écrit dans S3)
+#   - transform: FAIT POUR DE VRAI (lit S3, nettoie, applique tous les contrôles)
+#   - load     : SAUTÉ (rien n'est écrit dans Supabase) ; à la place, les tables
+#                sont exportées en fichiers CSV, téléchargeables dans GitHub
+#                (onglet Actions > le lancement > « Artifacts »).
+#
+# Si les données de S3 sont cassées, le job échoue : c'est le but.
+#
+# SÉCURITÉ (important) :
+#   - Lancement MANUEL uniquement (bouton « Run workflow »). Jamais sur un push
+#     ni sur une pull request, jamais planifié.
+#   - DRY_RUN est écrit en dur à « true » ci-dessous : aucun réglage ne permet
+#     d'écrire pour de vrai depuis ce fichier.
+#   - Seuls les 4 secrets AWS sont donnés au job (lecture de S3 par transform).
+#     Les secrets SUPABASE_* ne sont PAS fournis : même par erreur, le chargement
+#     dans Supabase ne pourrait pas se connecter.
+#   - Les secrets ne sont pas disponibles sur un fork : ce workflow ne fonctionne
+#     que sur le dépôt où ils ont été créés (Settings > Secrets and variables >
+#     Actions) : AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_BUCKET_NAME,
+#     AWS_REGION_NAME. Idéalement un compte AWS en LECTURE SEULE sur le bucket.
+#
+# Étape suivante (pas encore faite) : un vrai chargement, seulement après avoir
+# rendu le load sûr (tout ou rien) et prévu une sauvegarde.
+# =============================================================================
+
+name: ETL à blanc (aucune écriture)
+
+on:
+  # Lancement manuel : bouton « Run workflow » dans l'onglet Actions
+  workflow_dispatch:
+
+# Le job ne peut que lire le code du dépôt
+permissions:
+  contents: read
+
+# Un seul lancement à la fois (évite deux ETL en parallèle)
+concurrency:
+  group: etl
+  cancel-in-progress: false
+
+jobs:
+  etl-a-blanc:
+    name: Pipeline ETL en mode DRY_RUN
+    runs-on: ubuntu-latest
+    # Garde-fou : le job est coupé s'il dépasse 45 minutes
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dossier où l'ETL exporte les CSV (monté dans le conteneur)
+      - name: Préparer le dossier des exports
+        run: mkdir -p data/exports
+
+      # Construit l'image de l'ETL puis la lance une fois.
+      #   -e DRY_RUN=true : mode répétition (rien n'est écrit)
+      #   -e AWS_... : seulement les 4 secrets AWS (lecture de S3)
+      #   -v ... : récupère data/exports du conteneur dans le dépôt de la machine
+      # Les secrets sont lus depuis l'environnement du job (jamais écrits dans ce fichier).
+      - name: Lancer l'ETL à blanc
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_BUCKET_NAME: ${{ secrets.AWS_BUCKET_NAME }}
+          AWS_REGION_NAME: ${{ secrets.AWS_REGION_NAME }}
+        run: |
+          docker compose --profile etl run --rm --build \
+            -e DRY_RUN=true \
+            -e AWS_ACCESS_KEY_ID \
+            -e AWS_SECRET_ACCESS_KEY \
+            -e AWS_BUCKET_NAME \
+            -e AWS_REGION_NAME \
+            -v "${{ github.workspace }}/data/exports:/app/data/exports" \
+            etl
+
+      # Garde les CSV 7 jours, même si l'ETL a échoué (pour comprendre pourquoi)
+      - name: Conserver les tables exportées (CSV)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tables-etl-a-blanc
+          path: data/exports/
+          retention-days: 7
+          if-no-files-found: warn
