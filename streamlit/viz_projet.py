@@ -208,33 +208,9 @@ def fig_heatmap(df, geo, type_=None):
     ax.set_title("Équipements les plus présents")
     return fig"""
 
-"""def fig_equipements(df):
-        x = df["n_amenities"].to_numpy(dtype=float)
-        y = df["prix_moyen"].to_numpy(dtype=float)
-        #Régression linéaire : y = a*x + b
-        a, b = np.polyfit(x, y, 1)
-        x_line = np.linspace(x.min(), x.max(), 100)
-        y_line = a * x_line + b
-        #Coefficient de détermination R²
-        y_pred = a * x + b
-        r2 = 1 - np.sum((y - y_pred)**2) / np.sum((y - y.mean())**2)
-        fig = go.Figure()
-        #Nuage de points
-        fig.add_trace(go.Scatter(x=x, y=y, mode="markers",name="Prix moyen",marker=dict(size=8, color="#4C78A8", opacity=0.8),
-            hovertemplate="Équipements : %{x}<br>Prix moyen : %{y:.1f} €<extra></extra>",))
-        #Droite de tendance
-        fig.add_trace(go.Scatter(x=x_line, y=y_line,mode="lines",name=f"Tendance : y = {a:.2f}x + {b:.1f} (R² = {r2:.2f})",
-            line=dict(color="#E45756", width=2, dash="dash"),hoverinfo="skip",))
-        fig.update_layout(title="Prix moyen selon le nombre d'équipements",
-            xaxis_title="Nombre d'équipements",
-            yaxis_title="Prix moyen (€)",
-            height=550,
-            template="plotly_white",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),)
-        return fig"""
 
-def fig_equipements(df, arr=None):
-    df = _filtre(df, arr).dropna(subset=["n_amenities", "prix_moyen"])
+def fig_equipements(df, arr=None, type_=None):
+    df = _filtre(df, arr, type_).dropna(subset=["n_amenities", "prix_moyen"])
     if len(df) < 2 or df["n_amenities"].nunique() < 2:
         return None  # pas assez de points pour tracer une tendance
 

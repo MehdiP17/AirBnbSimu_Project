@@ -25,20 +25,6 @@ SELECT l.district AS arrondissement,
     JOIN listings l ON l.listing_id = s.listing_id
     WHERE s.price IS NOT NULL;
 
---## KPI 3: Carte interactive des annonces actuelles et du prix de la nuitée.
--- Type de graphique: carte interactive.
--- Tables: "listings" et "listings_snapshots". Filtre: rooms.
-
---SELECT l.listing_id,
---       l.latitude,
---       l.longitude,
---       l.district AS arrondissement,
---       {SQL_TYPE} AS type_logement,
---       s.price
---    FROM listing_snapshots s
---    JOIN listings l ON l.listing_id = s.listing_id
---    WHERE s.snapshot_date = (SELECT MAX(snapshot_date) FROM listing_snapshots)
---    GROUP BY 1, 2, 3, 4, 5;
 
 --## KPI 4: volumes d'annonces par arrondissement (couleur) et prix moyen (texte).
 -- Type de graphique: carte interactive.
@@ -59,9 +45,10 @@ SELECT l.district AS arrondissement,
 -- Tables: "listing" et "listing_snapshots"
 SELECT l.district AS arrondissement,
        l.n_amenities,
+       {SQL_TYPE} AS type_logement,
        ROUND(AVG(ls.price),1) AS prix_moyen
        FROM listings l JOIN listing_snapshots ls ON l.listing_id=ls.listing_id
-       GROUP BY 1,2
+       GROUP BY 1,2,3
        ORDER BY l.n_amenities ASC;
 
 
