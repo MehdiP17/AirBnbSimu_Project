@@ -14,7 +14,8 @@ Loyers, quartiers, arrondissements : tables rents, neighborhoods, districts de S
 # =====================================================================
 import os       # Pour lire les variables d'environement
 import requests     # Pour envoyer des requêtes HTPP à l'API
-from sqlalchemy import create_engine, text  #Pour la connexion à Supabase, et ecrire du sql
+from sqlalchemy import text  #Pour ecrire du sql
+from data_request import get_engine  #Connexion Supabase partagée par toute l'app
 import pandas as pd
 import streamlit as st
 
@@ -72,7 +73,7 @@ def load_reference_tables():
     - nb amenities: le nombre d'equipement pour calculer une valeur par défaut.
     Conversion des Decimal PostgreSQL en float pour les calculs pandas.
     """
-    engine = create_engine(DB_URL.replace("postgresql://", "postgresql+psycopg2://", 1))
+    engine = get_engine()  # même connexion que les autres pages (créée 1 seule fois)
     with engine.connect() as connection:
         districts = pd.read_sql(text("SELECT number, name FROM districts ORDER BY number"), connection)
         neighborhoods = pd.read_sql(
