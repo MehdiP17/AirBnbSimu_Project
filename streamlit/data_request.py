@@ -81,10 +81,11 @@ def volume_prix() -> pd.DataFrame:
 
 def equipements() -> pd.DataFrame:
     return lire("""
-        SELECT l.n_amenities,
-            ROUND(AVG(ls.price),1) AS prix_moyen
+        SELECT l.district AS arrondissement,
+               l.n_amenities,
+               ROUND(AVG(ls.price),1) AS prix_moyen
         FROM listings l JOIN listing_snapshots ls ON l.listing_id=ls.listing_id
-        GROUP BY 1
+        GROUP BY 1,2
         ORDER BY l.n_amenities ASC
     """)
 
