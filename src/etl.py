@@ -19,8 +19,8 @@ from .checks import summary
 # False = vrai lancement du pipeline
 
 # Modif Mirado (03/12) : DRY_RUN se règle maintenant par la variable d'environnement DRY_RUN
-# (lue ici, après le .env), pour pouvoir lancer l'ETL à blanc depuis GitHub Actions sans toucher au code.
-#   DRY_RUN absente ou "true"  -> test à blanc (RIEN n'est écrit dans S3 ni Supabase)  <- par défaut
+# (lue ici, après le .env), pour pouvoir lancer l'ETL en simulation depuis GitHub Actions sans toucher au code.
+#   DRY_RUN absente ou "true"  -> simulation (RIEN n'est écrit dans S3 ni Supabase)  <- par défaut
 #   DRY_RUN=false               -> vrai lancement : ex. DRY_RUN=false python -m src.etl
 # Avant : DRY_RUN = False écrit en dur (vrai lancement à chaque fois).
 load_dotenv()
