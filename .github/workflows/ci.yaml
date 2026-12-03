@@ -14,7 +14,8 @@
 # Étape 1 : vérifier que tout le code Python compile.
 # Étape 2 : vérifier que les 3 images Docker (api, streamlit, etl) se construisent.
 # Étape 3 : démarrer l'API dans Docker et tester /health puis /predict.
-# Étapes prévues ensuite : pytest, ETL planifié (avec secrets), déploiement Render.
+# Étape 4 : tester les pages Streamlit (elles se chargent sans erreur) avec pytest.
+# Étapes prévues ensuite : ETL planifié (avec secrets), déploiement Render.
 #
 # SÉCURITÉ : ce workflow n'utilise AUCUN secret. Il ne peut donc rien écrire
 # sur AWS S3 ni sur Supabase, et il ne lance JAMAIS l'ETL (seulement la
@@ -22,7 +23,7 @@
 # =============================================================================
 
 # Nom affiché dans l'onglet « Actions » de GitHub
-# (nom général : il regroupe la compilation, le build Docker et le test de l'API)
+# (nom général : il regroupe la compilation, le build Docker et les tests)
 name: Contrôle qualité Airbnb Simu
 
 # -----------------------------------------------------------------------------
@@ -47,7 +48,7 @@ on:
 
 # -----------------------------------------------------------------------------
 # QUOI faire : une liste de « jobs » (tâches). Chaque job tourne sur sa
-# propre machine. Ici nous en avons 3 : compile, docker-build, api-smoke-test.
+# propre machine. Ici nous en avons 4 : compile, docker-build, api-smoke-test, streamlit-tests.
 # -----------------------------------------------------------------------------
 jobs:
   compile:
@@ -79,7 +80,7 @@ jobs:
       # frappe ou une parenthèse oubliée fait échouer l'étape.
       # « -q » = quiet : n'affiche rien si tout va bien.
       - name: Vérifier que le code compile
-        run: python -m compileall -q api streamlit ML src
+        run: python -m compileall -q api streamlit ML src tests
 
   # ---------------------------------------------------------------------------
   # Étape 2 : les images Docker se construisent-elles ?
@@ -143,3 +144,34 @@ jobs:
         run: |
           docker compose logs api
           docker compose down
+
+  # ---------------------------------------------------------------------------
+  # Étape 4 : les pages Streamlit se chargent-elles sans erreur ?
+  # C'est ce job qui évite de DÉPLOYER une page cassée.
+  # Les tests (dossier tests/) lancent chaque page avec AppTest, l'outil de test
+  # officiel de Streamlit, MAIS avec une fausse base de données et une fausse API :
+  # aucun secret, aucun accès à Supabase. Voir tests/conftest.py.
+  # Limite : la vraie requête SQL n'est pas vérifiée contre la vraie base.
+  # ---------------------------------------------------------------------------
+  streamlit-tests:
+    name: Tests des pages Streamlit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          # Garde les bibliothèques téléchargées en mémoire pour les prochains runs (plus rapide)
+          cache: pip
+          cache-dependency-path: |
+            streamlit/requirements.txt
+            tests/requirements.txt
+
+      # Mêmes bibliothèques et mêmes versions que l'image Docker de Streamlit, + pytest
+      - name: Installer les dépendances
+        run: pip install -r streamlit/requirements.txt -r tests/requirements.txt
+
+      # -q : affichage court ; un test en échec fait échouer le job
+      - name: Lancer les tests
+        run: python -m pytest tests -q

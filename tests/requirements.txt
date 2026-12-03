@@ -1,0 +1,3 @@
+# Dépendances pour lancer les tests (en plus de streamlit/requirements.txt)
+# Commande : pip install -r streamlit/requirements.txt -r tests/requirements.txt
+pytest>=8,<10
