@@ -33,7 +33,7 @@ MAX_ROOMS = 4
 DAYS_BEFORE_CHECKIN = 30
 TEST_NIGHTS = 3
 MAX_NIGHTS_MAIN_HOME = 90
-DEFAULT_COMMISSION = 0.20  # TODO: vérifier commission de la conciergerie
+DEFAULT_COMMISSION = 0.155  # commission Airbnb payée par l'hôte (frais de service hôte, 15,5 %)
 
 # ------------ Constantes : pour le calcul de loyer ------------
 ## Pour les menus de selection déroulants
@@ -441,10 +441,12 @@ if show_airbnb:
         )   #recap du logement et ce qui a été pris pour la prédiction
 
         # Affichage du prix moyen / nuit + du revenu total pour le nbr de nuits choisis
+        # Commission en texte : 0.155 -> "15,5 %" (:.1% = x 100 avec 1 décimale, puis virgule française)
+        commission_txt = f"{DEFAULT_COMMISSION:.1%}".replace(".", ",").replace("%", " %")
         col1, col2 = st.columns(2)
         col1.metric("Prix moyen par nuit (mois choisis)", euros(prices.mean()))
-        col2.metric(f"Revenu pour {placed_nights} nuits", euros(airbnb_total),
-                    help=f"Revenu après commission de la conciergerie ({DEFAULT_COMMISSION:.0%}). "
+        col2.metric(f"Revenu pour {placed_nights} nuits :orange[(-{commission_txt})]", euros(airbnb_total),
+                    help=f"Revenu après commission Airbnb payée par l'hôte ({commission_txt}). "
                             f"Les {placed_nights} nuits sont réparties à parts égales entre les mois choisis, "
                             "sans dépasser le nombre de jours de chaque mois.") #icone help pour donner du contexte
 
