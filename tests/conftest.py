@@ -118,6 +118,10 @@ def fausse_lecture_sql(sql, *args, **kwargs):
         return _districts()
     if "FROM neighborhoods" in q:
         return _neighborhoods()
+    if "l.district AS arrondissement, l.n_amenities" in q:  # prix moyen par arrondissement, équipements et type
+        return pd.DataFrame([(a, n, t, 80.0 + 3 * a + n * 2) for a in _arrondissements()
+                             for n in (5, 15, 25, 35) for t in TYPES_LOGEMENT],
+                            columns=["arrondissement", "n_amenities", "type_logement", "prix_moyen"])
     if "l.n_amenities, ROUND(AVG(ls.price)" in q:  # prix moyen selon le nombre d'équipements
         return pd.DataFrame({"n_amenities": [5, 15, 25, 35], "prix_moyen": [80.0, 110.0, 150.0, 190.0]})
     if "n_amenities FROM listings" in q:
