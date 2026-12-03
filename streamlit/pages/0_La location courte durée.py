@@ -62,8 +62,8 @@ with col1:
     st.subheader("Fourchette de prix par type")  # viz 4
     montrer(viz_projet.fig_prix_boxplot(data_request.prix_nuitee(), arr))
 with col2:
-    st.subheader("Équipements les plus présents")  # viz 8
-    montrer(viz_projet.fig_equipements(data_request.equipements()))
+    st.subheader("Nombre d'équipements")  # viz 8
+    montrer(viz_projet.fig_equipements(data_request.equipements(), arr))
 
 with st.expander("ℹ️ Comment lire Fourchette de prix par type ?", expanded=False):
 
