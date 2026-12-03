@@ -29,13 +29,10 @@ Dictionnaire : [docs/data_dictionnary.xlsx](docs/data_dictionnary.xlsx).
 
 - Docker et Docker Compose
 - Python 3.12 (pour lancer l'ETL ou le ML hors Docker)
-- Un fichier `.env` à la racine (jamais versionné) :
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Puis remplir : `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET_NAME`, `AWS_REGION_NAME`, `SUPABASE_DB_URL`, `SUPABASE_KEY`, `SUPABASE_CONNECTION_STRING` 
+- Un fichier `.env` à la racine
+- Un compte AWS avec un bucket S3 dont les clés sont définies dans le fichier .env
+- Un compte Supabase dont les clés sont définies dans le fichier .env;  
+les tables sont ensuite créées dans Supabase avec sql/schema.sql
 
 ### Lancer l'application (API + Streamlit)
 
