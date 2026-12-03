@@ -433,16 +433,18 @@ comparison_box = right.container()
 
 if show_airbnb:
     with right.container(border=True):
+        # Commission en texte : 0.155 -> "15,5 %" (:.1% = x 100 avec 1 décimale, puis virgule française)
+        commission_txt = f"{DEFAULT_COMMISSION:.1%}".replace(".", ",").replace("%", " %")
         st.subheader("Revenu Airbnb sur un an")
         st.caption(
             f"Revenu estimé pour: un logement entier, arrondissement {district} ({district_names[district]}), "
             f"{bedrooms} chambre(s), {bathrooms:g} salle(s) de bain, {accommodates} voyageur(s), "
             f"{median_amenities} équipements (nombre médian des annonces parisiennes).  \n"
+            f"Le revenu total affiché retire les {commission_txt} de commission Airbnb. Hors frais de conciergerie, impôts et autres taxes applicables."
         )   #recap du logement et ce qui a été pris pour la prédiction
 
         # Affichage du prix moyen / nuit + du revenu total pour le nbr de nuits choisis
-        # Commission en texte : 0.155 -> "15,5 %" (:.1% = x 100 avec 1 décimale, puis virgule française)
-        commission_txt = f"{DEFAULT_COMMISSION:.1%}".replace(".", ",").replace("%", " %")
+        
         col1, col2 = st.columns(2)
         col1.metric("Prix moyen par nuit (mois choisis)", euros(prices.mean()))
         col2.metric(f"Revenu pour {placed_nights} nuits :orange[(-{commission_txt})]", euros(airbnb_total),
