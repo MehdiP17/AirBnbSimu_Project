@@ -125,7 +125,7 @@ with col1:
     """, unsafe_allow_html=True)
 
     st.page_link(
-        "pages/0_La location courte durée.py",
+        "pages/0_La_location_courte_duree.py",
         label="Explorer la location courte durée →"
     )
 
@@ -143,7 +143,7 @@ with col2:
     """, unsafe_allow_html=True)
 
     st.page_link(
-        "pages/1_La location bail classique.py",
+        "pages/1_La_location_bail_classique.py",
         label="Explorer la location longue durée →"
     )
 
@@ -161,7 +161,7 @@ with col3:
     """, unsafe_allow_html=True)
 
     st.page_link(
-        "pages/2_Simulateur.py",
+        "pages/2_Simulateur_de_revenu.py",
         label="Accéder au simulateur →"
     )
 

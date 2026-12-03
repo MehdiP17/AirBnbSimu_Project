@@ -23,19 +23,19 @@ accueil = st.Page(
 )
 
 courte_duree = st.Page(
-    "pages/0_La location courte durée.py",
+    "pages/0_La_location_courte_duree.py",
     title="Location courte durée",
     icon="🏠"
 )
 
 bail_classique = st.Page(
-    "pages/1_La location bail classique.py",
+    "pages/1_La_location_bail_classique.py",
     title="Location bail classique",
     icon="🔑"
 )
 
 simulateur = st.Page(
-    "pages/2_Simulateur de revenu.py",
+    "pages/2_Simulateur_de_revenu.py",
     title="Simulateur",
     icon="📊"
 )
