@@ -43,7 +43,7 @@ st.markdown("""
 .intro {
     font-size: 17px;
     line-height: 1.8;
-    color: #E8EEF6;
+    /* pas de couleur ici : le texte prend textColor du thème (config.toml) */
     margin-bottom: 25px;
 }
 
