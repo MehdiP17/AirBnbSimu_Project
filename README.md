@@ -36,10 +36,10 @@ Dictionnaire : [docs/data_dictionnary.xlsx](docs/data_dictionnary.xlsx).
 
 ### Mise en route
 
-1. **Supabase** : les tables sont créées dans Supabase avec sql/schema.sql. Récupérer les clés et chaîne de connexion
-   (`postgresql://...`).
+1. **Supabase** : exécuter sql/schema.sql pour créer les tables puis sql/grants.sql pour attribuer des droits au rôle utilisé par l'ETL. Récupérer les clés et chaîne de connexion (`postgresql://...`).
+
 2. **S3** : créer un bucket dans une région, puis un utilisateur IAM affecté à un groupe avec les permissions suivantes
-   `AmazonS3ExpressFullAccess` / `AmazonS3FilesFullAccess` / `AmazonS3FullAccess` ; récupérer les clés.
+`AmazonS3ExpressFullAccess` / `AmazonS3FilesFullAccess` / `AmazonS3FullAccess` ; récupérer les clés.
 
 
 ### Lancer l'application (API + Streamlit)
