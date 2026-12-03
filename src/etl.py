@@ -3,6 +3,8 @@
 # Il enchaîne extract -> transform -> load, puis affiche le bilan des contrôles.
 # Pour lancer: depuis la racine du repo : python -m src.etl
 
+import os
+
 from dotenv import load_dotenv
 
 from .extract import extract_all
@@ -16,7 +18,13 @@ from .checks import summary
 # les tables sont exportées en CSV dans data/exports/ pour les vérifier
 # False = vrai lancement du pipeline
 
-DRY_RUN = False
+# Modif Mirado (03/12) : DRY_RUN se règle maintenant par la variable d'environnement DRY_RUN
+# (lue ici, après le .env), pour pouvoir lancer l'ETL en simulation depuis GitHub Actions sans toucher au code.
+#   DRY_RUN absente ou "true"  -> simulation (RIEN n'est écrit dans S3 ni Supabase)  <- par défaut
+#   DRY_RUN=false               -> vrai lancement : ex. DRY_RUN=false python -m src.etl
+# Avant : DRY_RUN = False écrit en dur (vrai lancement à chaque fois).
+load_dotenv()
+DRY_RUN = os.getenv("DRY_RUN", "true").strip().lower() != "false"
 
 def etl_pipeline():
     """
