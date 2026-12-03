@@ -3,21 +3,18 @@
 
 from dotenv import load_dotenv
 import os
-from supabase import create_client
-from sqlalchemy import create_engine, inspect
-import json
+from sqlalchemy import create_engine, inspect, text
 from .checks import log_error, log_warning
 
 
 #---------- Initialisation de la connexion à supabase et tests préalables au chargement ----------
 
 
-def recuperation_schema_supabase(url, key, connection_string):
-    """Teste l'URL, la clé et renvoie le schéma de la base de données supabase"""
+def recuperation_schema_supabase(connection_string):
+    """Teste la connexion et renvoie le moteur SQLAlchemy et le schéma de la base supabase"""
     
     try:
         
-        supabase = create_client(url, key)
         engine = create_engine(connection_string)
         inspector = inspect(engine)
 
@@ -28,16 +25,14 @@ def recuperation_schema_supabase(url, key, connection_string):
         tables = ", ".join(tables_supabase.keys())
         print(f"Connexion Supabase OK. Les tables {tables} sont présentes dans la base de données supabase.")
     
-        return supabase, tables_supabase
+        return engine, tables_supabase
     
     except Exception as erreur:
 
-        print(f"Erreur de connexion à Supabase: {erreur}")
-
-    return None, None
+        raise RuntimeError(f"Erreur de connexion à Supabase : {erreur}") from erreur
 
 
-def verification_correspondance_colonnes(supabase, tables_transformees, tables_supabase):
+def verification_correspondance_colonnes(tables_transformees, tables_supabase):
     """Vérifie que le schéma issu de la phase de transformation est fidèle au schéma supabase"""
 
     erreurs= []
@@ -63,40 +58,36 @@ def verification_correspondance_colonnes(supabase, tables_transformees, tables_s
 
     if erreurs:
         log_warning("Incohérence entre les schémas :\n" + "\n".join(erreurs))
-#        return None
+        return True
     
-    return supabase
+    return True
 
 
 # ---------- Chargement des données ----------
 
+def chargement_transactionnel(engine, tables_transformees, load_order, taille_lot=1000):
+    """Vide puis recharge toutes les tables dans UNE transaction :
+    en cas d'erreur, tout est annulé et l'ancienne base reste intacte"""
 
-def suppression_contenu_tables(supabase, tables_supabase, load_order):
-    """Supprime le contenu des tables"""
+    try:
+        with engine.begin() as connexion_supabase:  # COMMIT à la sortie du bloc, ROLLBACK si exception
+            for table in reversed(load_order):
+                connexion_supabase.execute(text(f'DELETE FROM "{table}"'))
+                print(f"Table {table} vidée si l'opération va jusqu'au bout.")
 
-    unload_order = load_order[::-1]
+            for table in load_order:
+                df = tables_transformees[table]
+                df.to_sql(
+                    table, connexion_supabase, if_exists="append", index=False,
+                    method="multi", chunksize=taille_lot,
+                )
+                print(f"Table {table} chargée : {len(df)} lignes si l'opération va jusqu'au bout.")
 
-    for table in unload_order:
-        premiere_colonne = tables_supabase[table][0]
-        supabase.table(table).delete().or_(f"{premiere_colonne}.is.null,{premiere_colonne}.not.is.null").execute()
-        print(f"Table {table} vidée")
+        print("Transaction validée : chargement terminé.")
 
-    return supabase
-
-
-def chargement_supabase(supabase, tables_transformees, load_order, taille_lot=1000):
-    """Charge le contenu des tables transformees dans les tables supabase"""
-
-    for table in load_order:
-        df = tables_transformees[table]
-        lignes = json.loads(df.to_json(orient="records", date_format="iso"))
-
-        for i in range(0, len(lignes), taille_lot):
-            supabase.table(table).insert(lignes[i : i + taille_lot]).execute()
-
-        print(f"Table {table} chargée : {len(lignes)} lignes")
-    
-    return supabase
+    except Exception as erreur:
+        log_error(f"Chargement annulé, la base n'a pas été modifiée : {erreur}")
+        raise
 
 
 # ---------- Programme principal ----------
@@ -105,18 +96,13 @@ def chargement_supabase(supabase, tables_transformees, load_order, taille_lot=10
 def load_all(tables_transformees):
 
     load_dotenv()
-    url = os.getenv('SUPABASE_DB_URL')
-    key = os.getenv('SUPABASE_KEY')
     connection_string = os.getenv('SUPABASE_CONNECTION_STRING')
     # penser à ajouter les 4 dernières tables à la liste load_order
     load_order= ["districts", "neighborhoods", "listings", "listing_snapshots", "rents"]
-    supabase, tables_supabase = recuperation_schema_supabase(url, key, connection_string)
-    if not supabase:
+    engine, tables_supabase = recuperation_schema_supabase(connection_string)
+    if not verification_correspondance_colonnes(tables_transformees, tables_supabase):
         return
-    if not verification_correspondance_colonnes(supabase, tables_transformees, tables_supabase):
-        return
-    suppression_contenu_tables(supabase, tables_supabase, load_order)
-    chargement_supabase(supabase, tables_transformees, load_order)
+    chargement_transactionnel(engine, tables_transformees, load_order)
 
 
 if __name__ == "__main__":

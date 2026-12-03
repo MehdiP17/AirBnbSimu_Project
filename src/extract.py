@@ -209,16 +209,18 @@ def fichier_temoin(s3):
 # ---------- Programme principal ----------
 
 
-def extract_all():
-
+def extract_all() -> bool:
+    """Renvoie True si des données ont été (re)téléchargées, False si aucune mise à jour n'a été faite"""
+    
     load_dotenv()
     s3 = connexion_s3()
     if not mise_a_jour_necessaire(s3):
-        return
+        return False
     encadrement_des_loyers(s3)
     inside_airbnb_listings(s3)
     inside_airbnb_reviews(s3)
     fichier_temoin(s3)
+    return True
 
 
 if __name__ == "__main__":
