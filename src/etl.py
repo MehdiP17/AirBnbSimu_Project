@@ -39,7 +39,6 @@ def etl_pipeline():
     if DRY_RUN:
             print("DRY_RUN : extract sauté (rien n'est écrit dans S3)")
     else:
-        #extract_all()
         donnees_modifiees = extract_all()
         if not donnees_modifiees:
              print("Aucune nouvelle donnée (moins de 30 jours) : arrêt du pipeline.")

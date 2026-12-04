@@ -9,6 +9,15 @@ import requests
 from botocore.exceptions import ClientError
    
 
+#---------- Constantes ----------
+
+# Colonnes des listings qui décrivent l'hôte ou peuvent contenir des infos personnelles (RGPD).
+# Jamais utilisées par transform.py : on les retire AVANT l'envoi dans S3 (minimisation).
+PERSONAL_COLUMNS = [
+    "listing_url", "picture_url", "name", "description", "neighborhood_overview",
+    "host_id", "host_url", "host_profile_id", "host_profile_url", "host_name",
+    "host_location", "host_about", "host_thumbnail_url", "host_picture_url", "host_neighbourhood",
+]
 
 #---------- Initialisation de la connexion à s3 ----------
 
@@ -140,7 +149,10 @@ def inside_airbnb_listings(s3):
         if not verification_contenu_dataset(df_listings,"df_listings"):
             print(f"Les données du fichier listings du {d} sont incomplètes et ne permettent pas leur exploitation.")
             continue
-            
+        # RGPD : on retire les colonnes personnelles avant l'envoi dans S3
+        df_listings = df_listings.drop(columns=PERSONAL_COLUMNS, errors="ignore")
+
+        
         chargement_dans_bucket(s3, df_listings, s3_key)
         nb_fichiers_valides += 1
     

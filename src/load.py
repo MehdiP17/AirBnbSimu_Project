@@ -97,6 +97,9 @@ def load_all(tables_transformees):
 
     load_dotenv()
     connection_string = os.getenv('SUPABASE_CONNECTION_STRING')
+    # SQLAlchemy 2.1 choisit psycopg 3 par défaut ; on force psycopg2 (comme streamlit/data_request.py),
+    # qui laisse PostgreSQL convertir le texte de geoshape en jsonb
+    connection_string = connection_string.replace("postgresql://", "postgresql+psycopg2://", 1)
     # penser à ajouter les 4 dernières tables à la liste load_order
     load_order= ["districts", "neighborhoods", "listings", "listing_snapshots", "rents"]
     engine, tables_supabase = recuperation_schema_supabase(connection_string)
