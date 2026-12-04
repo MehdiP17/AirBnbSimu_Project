@@ -284,15 +284,16 @@ with left.container(border=True):
         # Chambres : 0 pour un studio.
         bedrooms = st.number_input("Chambres", 0, 10, 1)
         st.caption("Saisir 0 chambres dans le cas d'un Studio")
+        
+    with col2:
+        # Époque de construction, avec  option "Je ne sais pas" : mean(4 epoques).
+        construction_period = st.selectbox("Époque de construction du logement",
+                                            [UNKNOWN_PERIOD] + CONSTRUCTION_PERIODS)
         # Salles de bain par demi-unité (une salle d'eau sans douche = 0,5).
         bathrooms = st.number_input("Salles de bain", 0.0, 5.0, 1.0, step=0.5, format="%.1f")
         st.caption("Un lavabo avec WC, sans douche ni baignoire = 0,5")
-    with col2:
-        # Voyageurs, max 16 comme dans les tables.
-        accommodates = st.number_input("Nombre de voyageurs", 1, MAX_ACCOMMODATES, 2)
-        # Époque de construction, avec  option "Je ne sais pas" : mean(4 epoques).
-        construction_period = st.selectbox("Époque de construction du logement",
-                                           [UNKNOWN_PERIOD] + CONSTRUCTION_PERIODS)
+        
+        
 
 # =====================================================================
 # INPUT UTILISATEUR: LOCATION AIRBNB
@@ -314,6 +315,8 @@ if status in [MAIN_HOME, UNDECIDED]:
         with col1:
             total_nights = st.number_input("Nombre de nuits", 0, 365,
                                            MAX_NIGHTS_MAIN_HOME)
+            # Voyageurs, max 16 comme dans les tables.
+            accommodates = st.number_input("Nombre de voyageurs", 1, MAX_ACCOMMODATES, 2)
 
         # 2. Selection de : mois de location : un appel à l'API par mois choisi.
         #  format_func() affiche les noms des mois (Janvier...)
@@ -352,34 +355,34 @@ if status in [MAIN_HOME, UNDECIDED]:
             )
 
 # =====================================================================
-# FORMULAIRE : saisie bail
-# S'affiche pour tous les statuts (résidence principale : 4 mois max)
+# INPUT UTILISATEUR : BAIL MOBILITÉ
+# Hors formulaire (comme Airbnb) : le warning s'affiche dès la saisie
+# S'affiche pour tous les statuts
 # =====================================================================
-with left.form("listing_form", border=False):
-    with st.container(border=True):
-        st.markdown("#### Bail mobilité")
-        st.caption(
-                "Indiquez combien de mois par an le logement serait loué en bail mobilité.  \n"
-                "Un bail mobilité dure 10 mois maximum, sans renouvellement : "
-                "sur un an, plusieurs locataires peuvent se succéder. "
-                "Le bail mobilité est soumis à l'encadrement des loyers.")
-        # Résidence principale : 4 mois max (habitée au moins 8 mois par an), sinon 12 (plusieurs baux à la suite)
-        if status == MAIN_HOME:
-            max_months = MAX_MOBILITY_MONTHS_MAIN_HOME
-            st.warning(
-                f"Résidence principale : vous devez y habiter au moins 8 mois par an, "
-                f"donc {MAX_MOBILITY_MONTHS_MAIN_HOME} mois de location maximum "
-                "(bail mobilité et nuits Airbnb compris)."
-            )
-        else:
-            max_months = 12
-        # Nbr de mois loués en bail mobilité ; par défaut 10, ou le max si plus petit (4 pour une résidence principale)
-        rented_months = st.number_input("Mois loués par an en bail mobilité", 1, max_months, min(10, max_months))
+with left.container(border=True):
+    st.markdown("#### Bail mobilité")
+    st.caption(
+            "Indiquez combien de mois par an le logement serait loué en bail mobilité.  \n"
+            "Un bail mobilité dure 10 mois maximum, sans renouvellement : "
+            "sur un an, plusieurs locataires peuvent se succéder. "
+            "Le bail mobilité est soumis à l'encadrement des loyers.")
+    # Par défaut : 4 mois pour une résidence principale (habitée au moins 8 mois par an), sinon 10
+    default_months = MAX_MOBILITY_MONTHS_MAIN_HOME if status == MAIN_HOME else 10
+    # 1 à 12 mois pour tous les statuts (plusieurs baux à la suite possibles)
+    rented_months = st.number_input("Mois loués par an en bail mobilité", 1, 12, default_months)
+    # Warning seulement si résidence principale ET plus de 4 mois ; le calcul n'est pas bloqué
+    if status == MAIN_HOME and rented_months > MAX_MOBILITY_MONTHS_MAIN_HOME:
+        st.warning(
+            f"Résidence principale : vous devez y habiter au moins 8 mois par an, "
+            f"donc {MAX_MOBILITY_MONTHS_MAIN_HOME} mois de location maximum "
+            "(bail mobilité et nuits Airbnb compris)."
+        )
 
 # =====================================================================
 # FORMULAIRE : bouton Simuler + calculs
 # Conditions d'affichage des résultats selon le status du logement
 # =====================================================================
+with left.form("listing_form", border=False):
     # Bouton du formulaire pour lancer les calculs et prediction (affiché pour tous les statuts)
     # type="primary" : bouton en couleur ; width="stretch" : toute la largeur du panneau
     submitted = st.form_submit_button("Simuler", type="primary", width="stretch")
