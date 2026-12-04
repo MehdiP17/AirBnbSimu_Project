@@ -1,7 +1,7 @@
 """
 Simulateur : combien un logement parisien peut rapporter en bail classique vs. airbnb ?
 
-- Résidence principale : revenu Airbnb (90 nuits par an maximum à Paris).
+- Résidence principale : revenu Airbnb (90 nuits par an maximum à Paris) et bail mobilité (4 mois maximum).
 - Résidence secondaire : bail meublé annuel contre bail mobilité
   (Airbnb interdit sans changement d'usage).
 - Pas encore défini : les 3 revenus (Airbnb, bail meublé annuel, bail mobilité) comparés.
@@ -34,6 +34,8 @@ MAX_ROOMS = 4
 DAYS_BEFORE_CHECKIN = 30
 TEST_NIGHTS = 3
 MAX_NIGHTS_MAIN_HOME = 90
+# Résidence principale = habitée au moins 8 mois par an --> 4 mois loués max en bail mobilité
+MAX_MOBILITY_MONTHS_MAIN_HOME = 4
 DEFAULT_COMMISSION = 0.155  # commission Airbnb payée par l'hôte (frais de service hôte, 15,5 %)
 
 # ------------ Constantes : pour le calcul de loyer ------------
@@ -47,7 +49,8 @@ SECOND_HOME = "Résidence secondaire"
 UNDECIDED = "Pas encore défini"
 # Phrase affichée sous le radio, selon le statut choisi
 STATUS_CAPTIONS = {
-    MAIN_HOME: "Vous y habitez au moins 8 mois par an : Airbnb possible, 90 nuits par an maximum.",
+    MAIN_HOME: "Vous y habitez au moins 8 mois par an : Airbnb possible (90 nuits par an maximum), "
+               "bail mobilité possible (4 mois par an maximum).",
     SECOND_HOME: "Airbnb interdit sans changement d'usage : le simulateur compare bail meublé et bail mobilité.",
     UNDECIDED: "Le simulateur compare les 3 options : Airbnb, bail meublé annuel et bail mobilité.",
 }
@@ -349,20 +352,29 @@ if status in [MAIN_HOME, UNDECIDED]:
             )
 
 # =====================================================================
-# FORMULAIRE : saisie bail 
-# Ne s'affiche que si "Résidence secondaire" ou "Pas encore défini"
+# FORMULAIRE : saisie bail
+# S'affiche pour tous les statuts (résidence principale : 4 mois max)
 # =====================================================================
 with left.form("listing_form", border=False):
-    if status in [SECOND_HOME, UNDECIDED]:
-        with st.container(border=True):
-            st.markdown("#### Bail mobilité")
-            st.caption(
-                    "Indiquez combien de mois par an le logement serait loué en bail mobilité.  \n"
-                    "Un bail mobilité dure 10 mois maximum, sans renouvellement : "
-                    "sur un an, plusieurs locataires peuvent se succéder. "
-                    "Le bail mobilité est soumis à l'encadrement des loyers.")
-            # Nbr de mois où le logement est loué en bail mobilité (12 max : plusieurs baux à la suite)
-            rented_months = st.number_input("Mois loués par an en bail mobilité", 1, 12, 10)
+    with st.container(border=True):
+        st.markdown("#### Bail mobilité")
+        st.caption(
+                "Indiquez combien de mois par an le logement serait loué en bail mobilité.  \n"
+                "Un bail mobilité dure 10 mois maximum, sans renouvellement : "
+                "sur un an, plusieurs locataires peuvent se succéder. "
+                "Le bail mobilité est soumis à l'encadrement des loyers.")
+        # Résidence principale : 4 mois max (habitée au moins 8 mois par an), sinon 12 (plusieurs baux à la suite)
+        if status == MAIN_HOME:
+            max_months = MAX_MOBILITY_MONTHS_MAIN_HOME
+            st.warning(
+                f"Résidence principale : vous devez y habiter au moins 8 mois par an, "
+                f"donc {MAX_MOBILITY_MONTHS_MAIN_HOME} mois de location maximum "
+                "(bail mobilité et nuits Airbnb compris)."
+            )
+        else:
+            max_months = 12
+        # Nbr de mois loués en bail mobilité ; par défaut 10, ou le max si plus petit (4 pour une résidence principale)
+        rented_months = st.number_input("Mois loués par an en bail mobilité", 1, max_months, min(10, max_months))
 
 # =====================================================================
 # FORMULAIRE : bouton Simuler + calculs
@@ -383,8 +395,9 @@ if not submitted:
 rooms = min(bedrooms + 1, MAX_ROOMS)
 
 # Quelles résultats afficher selon le statut du logement :
+# (le bail mobilité, lui, est calculé pour tous les statuts)
 show_airbnb = status in [MAIN_HOME, UNDECIDED]
-show_rent = status in [SECOND_HOME, UNDECIDED]
+show_rent = status in [SECOND_HOME, UNDECIDED]   # bail meublé annuel + message résidence secondaire
 
 
 # =====================================================================
@@ -464,11 +477,11 @@ if show_airbnb:
             st.dataframe(table, hide_index=True)
 
 # =====================================================================
-# BAUX (résidence secondaire ou pas encore défini) : 
-# bail meublé annuel VS. bail mobilité
+# BAUX : bail mobilité (tous les statuts)
+# + bail meublé annuel (résidence secondaire ou pas encore défini)
 # =====================================================================
 
-# ------ Message d'avertisement -----------
+# ------ Message d'avertisement (résidence secondaire ou pas encore défini) -----------
 if show_rent:
     # Texte différent selon le statut (la fin de la phrase seulement).
     if status == SECOND_HOME:
@@ -479,55 +492,58 @@ if show_rent:
         "Résidence secondaire : la location Airbnb est interdite à Paris sans changement d'usage "
         f"(amende jusqu'à 100 000 €). {end_of_message}"
     )
-    # ------ Calcul des loyers/m2: ref + max légal -----------
-    # Calcul des loyers via fonction rent_per_m2
-    ref_m2, max_m2, year = rent_per_m2(rents, neighborhoods, district, neighborhood, rooms, construction_period)
-    if pd.isna(ref_m2):
-        right.error("Aucun loyer trouvé pour ce logement dans la table rents.")
-        st.stop()
 
-    # Bail meublé annuel : loyer au m² x surface x 12 mois.
-    annual_ref = ref_m2 * surface * 12
-    annual_max = max_m2 * surface * 12
-    # Bail mobilité : mêmes calculs, mais seulement sur les mois loués.
-    mobility_ref = ref_m2 * surface * rented_months
-    mobility_max = max_m2 * surface * rented_months
+# ------ Calcul des loyers/m2: ref + max légal (tous les statuts) -----------
+# Calcul des loyers via fonction rent_per_m2
+ref_m2, max_m2, year = rent_per_m2(rents, neighborhoods, district, neighborhood, rooms, construction_period)
+if pd.isna(ref_m2):
+    right.error("Aucun loyer trouvé pour ce logement dans la table rents.")
+    st.stop()
 
-    # Textes du récap en bas du bloc : le lieu et l'époque utilisés pour le calcul des loyers.
-    if neighborhood != UNKNOWN_NEIGHBORHOOD:
-        place = f"quartier {neighborhood_names[neighborhood]}"
-    else:
-        place = f"moyenne des quartiers du {district}e arrondissement"
-    if construction_period != UNKNOWN_PERIOD:
-        construction_txt = construction_period
-    else:
-        construction_txt = "non renseignée"
+# Bail meublé annuel : loyer au m² x surface x 12 mois.
+annual_ref = ref_m2 * surface * 12
+annual_max = max_m2 * surface * 12
+# Bail mobilité : mêmes calculs, mais seulement sur les mois loués.
+mobility_ref = ref_m2 * surface * rented_months
+mobility_max = max_m2 * surface * rented_months
 
-    # --- Résultat : 4 chiffres sur deux colonnes (référence à gauche, majoré à droite) ---
-    with right.container(border=True):
-        st.subheader("Loyers sur un an")
-        # Récap du logement pour lequel on fait le calcul.
-        st.caption(
-            f"Meublé · {rooms} pièce(s) · époque {construction_txt} · {place} · loyers {year}",
-            help="L'encadrement des loyers s'applique aussi au bail mobilité. "
-                 "Source : https://www.data.gouv.fr/datasets/logement-encadrement-des-loyers",
-        )
-        col1, col2 = st.columns(2)
-        # Titre des colonnes; la définition est dans le "?" (help=)
-        col1.markdown(
-            "**Loyer de référence**",
-            help="Loyer médian au m² observé pour des logements similaires, fixé chaque année par arrêté préfectoral.",
-        )
-        col2.markdown(
-            "**Loyer majoré** :orange[(+20 %)]",
-            help="Plafond légal. Il ne peut être dépassé qu'avec un complément de loyer justifié "
-                 "(vue, terrasse...).",
-        )
-        # Les loyers ref et max pour bail annuel et mobilité
+# Textes du récap en bas du bloc : le lieu et l'époque utilisés pour le calcul des loyers.
+if neighborhood != UNKNOWN_NEIGHBORHOOD:
+    place = f"quartier {neighborhood_names[neighborhood]}"
+else:
+    place = f"moyenne des quartiers du {district}e arrondissement"
+if construction_period != UNKNOWN_PERIOD:
+    construction_txt = construction_period
+else:
+    construction_txt = "non renseignée"
+
+# --- Résultat : chiffres sur deux colonnes (référence à gauche, majoré à droite) ---
+with right.container(border=True):
+    st.subheader("Loyers sur un an")
+    # Récap du logement pour lequel on fait le calcul.
+    st.caption(
+        f"Meublé · {rooms} pièce(s) · époque {construction_txt} · {place} · loyers {year}",
+        help="L'encadrement des loyers s'applique aussi au bail mobilité. "
+             "Source : https://www.data.gouv.fr/datasets/logement-encadrement-des-loyers",
+    )
+    col1, col2 = st.columns(2)
+    # Titre des colonnes; la définition est dans le "?" (help=)
+    col1.markdown(
+        "**Loyer de référence**",
+        help="Loyer médian au m² observé pour des logements similaires, fixé chaque année par arrêté préfectoral.",
+    )
+    col2.markdown(
+        "**Loyer majoré** :orange[(+20 %)]",
+        help="Plafond légal. Il ne peut être dépassé qu'avec un complément de loyer justifié "
+             "(vue, terrasse...).",
+    )
+    # Bail meublé annuel : pas pour une résidence principale (on y habite 8 mois par an)
+    if show_rent:
         col1.metric("Bail meublé annuel", euros(annual_ref))
         col2.metric("Bail meublé annuel", euros(annual_max))
-        col1.metric(f"Bail mobilité ({rented_months} mois loués)", euros(mobility_ref))
-        col2.metric(f"Bail mobilité ({rented_months} mois loués)", euros(mobility_max))
+    # Bail mobilité : tous les statuts
+    col1.metric(f"Bail mobilité ({rented_months} mois loués)", euros(mobility_ref))
+    col2.metric(f"Bail mobilité ({rented_months} mois loués)", euros(mobility_max))
         
 
 # =====================================================================
