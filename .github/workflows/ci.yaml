@@ -74,13 +74,13 @@ jobs:
       # Étape 3 : vérifier la syntaxe de tous les fichiers .py des dossiers
       #   api/       -> l'API FastAPI (/health, /predict)
       #   streamlit/ -> l'application et ses pages
-      #   ML/        -> l'entraînement du modèle
+      #   ml/        -> l'entraînement du modèle
       #   src/       -> l'ETL (extract, transform, load)
       # « compileall » lit chaque fichier sans l'exécuter : une faute de
       # frappe ou une parenthèse oubliée fait échouer l'étape.
       # « -q » = quiet : n'affiche rien si tout va bien.
       - name: Vérifier que le code compile
-        run: python -m compileall -q api streamlit ML src tests
+        run: python -m compileall -q api streamlit ml src tests
 
   # ---------------------------------------------------------------------------
   # Étape 2 : les images Docker se construisent-elles ?

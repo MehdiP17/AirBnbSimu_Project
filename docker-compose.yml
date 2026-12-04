@@ -66,4 +66,4 @@ services:
     profiles: ["etl"]            # ne démarre PAS avec « docker compose up » : uniquement avec « run »
     env_file:
       - path: .env
-        required: false          # AWS_* et SUPABASE_DB_URL viennent d'ici
+        required: false          # AWS_* et SUPABASE_CONNECTION_STRING viennent d'ici
