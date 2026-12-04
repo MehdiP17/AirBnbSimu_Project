@@ -1,5 +1,5 @@
 DROP TABLE IF EXISTS rents, reviews, listing_snapshots, listing_amenities,
-                     amenities, listings, neighborhoods, disctricts, months CASCADE;
+                     amenities, listings, neighborhoods, districts, months CASCADE;
 
 --Non créée pour le moment                     
 CREATE TABLE "months" (
